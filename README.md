@@ -6,6 +6,8 @@ OpsPilot is a local-first AI operations copilot that investigates a synthetic pr
 
 The project is intentionally narrow and production-shaped. It is built to demonstrate AI engineering, observability, deterministic workflow design, provider abstraction, and release-quality local infrastructure without pretending to be a full enterprise incident platform.
 
+**Case study:** [OpsPilot — Local-First AI Operations Copilot](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot).
+
 ![OpsPilot dashboard overview](docs/assets/screenshots/issue-010-dashboard/01-overview-page.png)
 
 ## Why this exists
