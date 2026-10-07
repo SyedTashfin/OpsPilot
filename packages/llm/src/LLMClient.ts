@@ -19,6 +19,12 @@ export const LLMChatRequestSchema = z.object({
   maxTokens: z.number().int().positive().optional(),
   stop: z.array(z.string()).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
+  /**
+   * JSON Schema the completion must conform to. A provider with constrained
+   * decoding uses it to make the response structurally valid instead of trusting
+   * the prompt to be obeyed; a provider without that support ignores it.
+   */
+  jsonSchema: z.record(z.string(), z.unknown()).optional(),
 });
 export type LLMChatRequest = z.infer<typeof LLMChatRequestSchema>;
 

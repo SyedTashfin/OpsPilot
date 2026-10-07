@@ -25,6 +25,57 @@ export const InvestigationReportSchema = z.object({
 });
 export type InvestigationReport = z.infer<typeof InvestigationReportSchema>;
 
+/**
+ * InvestigationReportSchema as JSON Schema, for providers that can constrain
+ * decoding. Written out rather than derived so the wire contract is explicit and
+ * reviewable, and kept in step with the zod schema by investigation.types.test.ts.
+ *
+ * `confidence` is a bare number: a grammar that demanded literal bounds would
+ * reject a model that answers 1 instead of 0.99.
+ */
+export const INVESTIGATION_REPORT_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    summary: { type: "string" },
+    probableRootCause: { type: "string" },
+    confidence: { type: "number" },
+    evidence: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          source: { type: "string", enum: ["log", "metric", "deployment", "runbook"] },
+          reference: { type: "string" },
+          detail: { type: "string" },
+        },
+        required: ["source", "reference", "detail"],
+      },
+    },
+    citedRunbooks: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          slug: { type: "string" },
+          chunkId: { type: "string" },
+          quote: { type: "string" },
+        },
+        required: ["title", "slug", "quote"],
+      },
+    },
+    recommendedNextDiagnostics: { type: "array", items: { type: "string" } },
+  },
+  required: [
+    "summary",
+    "probableRootCause",
+    "confidence",
+    "evidence",
+    "citedRunbooks",
+    "recommendedNextDiagnostics",
+  ],
+} as const;
+
 export type IncidentContext = {
   readonly id: string;
   readonly serviceId: string;

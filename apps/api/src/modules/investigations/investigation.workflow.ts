@@ -7,7 +7,11 @@ import {
 import type { RunbookSearchResult } from "@opspilot/rag";
 import { INVESTIGATION_PROMPT_VERSION, buildInvestigationPrompt } from "./investigation.prompt.js";
 import type { InvestigationRepository } from "./investigation.repository.js";
-import { InvestigationReportSchema, type InvestigationResult } from "./investigation.types.js";
+import {
+  INVESTIGATION_REPORT_JSON_SCHEMA,
+  InvestigationReportSchema,
+  type InvestigationResult,
+} from "./investigation.types.js";
 
 export type RunbookSearchService = {
   search(query: string, limit?: number): Promise<RunbookSearchResult[]>;
@@ -105,6 +109,7 @@ export class InvestigationWorkflow {
           messages: [...prompt],
           temperature: 0.1,
           maxTokens: 1200,
+          jsonSchema: INVESTIGATION_REPORT_JSON_SCHEMA,
         });
       } catch (error) {
         await this.recordGeneration(trace, {

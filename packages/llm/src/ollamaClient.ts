@@ -54,6 +54,9 @@ export class OllamaClient implements LLMClient {
           model,
           messages: request.messages,
           stream: false,
+          // Ollama constrains decoding to this schema, so a model cannot omit a
+          // required field or wrap the JSON in a code fence.
+          ...(request.jsonSchema ? { format: request.jsonSchema } : {}),
           options: {
             temperature: request.temperature,
             num_predict: request.maxTokens,
