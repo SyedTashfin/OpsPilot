@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00.000 --> 00:15.000
+Recorded local demonstration. OpsPilot loads a synthetic recommendation-service latency incident and its persisted investigation.
+
+00:15.000 --> 00:30.000
+The structured report identifies a likely feature-store timeout and retry change, with confidence and a summary grounded in the supplied evidence.
+
+00:30.000 --> 00:45.000
+The deterministic tool timeline exposes the log, metric, deployment and runbook steps that precede the single structured LLM result.

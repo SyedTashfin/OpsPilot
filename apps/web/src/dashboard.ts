@@ -32,7 +32,7 @@ export function createDashboardHtml(config: DashboardConfig = resolveDashboardCo
           <div class="brand-mark" aria-hidden="true">OP</div>
           <div>
             <p class="eyebrow">OpsPilot</p>
-            <h1>AI Ops Command</h1>
+            <h1>Investigations</h1>
           </div>
         </div>
         <nav class="nav-list">
@@ -46,8 +46,8 @@ export function createDashboardHtml(config: DashboardConfig = resolveDashboardCo
         <div class="sidebar-card">
           <span class="status-dot live"></span>
           <div>
-            <strong>V1 vertical slice</strong>
-            <p>Deterministic workflow, persisted evidence, optional Langfuse tracing.</p>
+            <strong>Local demo</strong>
+            <p>Synthetic telemetry. Investigation evidence is persisted locally.</p>
           </div>
         </div>
       </aside>
@@ -55,8 +55,8 @@ export function createDashboardHtml(config: DashboardConfig = resolveDashboardCo
       <main class="main-panel">
         <header class="topbar">
           <div>
-            <p class="eyebrow">Production-style incident investigation</p>
-            <h2>AI Investigation Dashboard</h2>
+            <p class="eyebrow">Synthetic incident · local execution</p>
+            <h2>Incident investigation</h2>
           </div>
           <div class="topbar-actions">
             <button id="refreshButton" class="button ghost" type="button">Refresh</button>
@@ -69,14 +69,14 @@ export function createDashboardHtml(config: DashboardConfig = resolveDashboardCo
         <section class="hero-grid" aria-labelledby="overview-title">
           <div class="hero-card">
             <div class="hero-copy">
-              <p class="eyebrow">Overview</p>
-              <h3 id="overview-title">From signal to traceable root cause.</h3>
-              <p>OpsPilot turns BeautyCorp telemetry into an auditable AI investigation: tool execution, persisted evidence, runbook citations, structured LLM output, and Langfuse trace linkage.</p>
+              <p class="eyebrow">Open incident</p>
+              <h3 id="overview-title">Recommendation latency spike after feature-store timeout deployment</h3>
+              <p id="heroReason">Signals from metrics, logs, deployment history and a runbook are assembled before one structured generation.</p>
             </div>
             <div class="hero-stack" aria-label="Investigation flow summary">
-              <div><span>Incident</span><strong id="heroIncident">Waiting for API</strong></div>
-              <div><span>Workflow</span><strong>query_logs → query_metrics → deploys → runbooks → LLM</strong></div>
-              <div><span>Read model</span><strong>API detail + report endpoints</strong></div>
+              <div><span>Workflow</span><strong>Four bounded tools, then one schema-checked report.</strong></div>
+              <div><span>Evidence</span><strong>Logs · metrics · deployment · runbook</strong></div>
+              <div><span>Output</span><strong>Root cause, confidence and next diagnostic.</strong></div>
             </div>
           </div>
           <div class="status-card">
@@ -133,8 +133,8 @@ export function createDashboardHtml(config: DashboardConfig = resolveDashboardCo
         <section id="investigation" class="section-panel showcase" data-section>
           <div class="section-header">
             <div>
-              <p class="eyebrow">Showcase</p>
-              <h3>Investigation detail</h3>
+              <p class="eyebrow">Investigation</p>
+              <h3>Result</h3>
             </div>
             <span id="investigationStatusBadge" class="badge muted">No investigation loaded</span>
           </div>

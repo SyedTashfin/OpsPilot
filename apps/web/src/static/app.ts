@@ -118,17 +118,15 @@ function renderMetrics() {
   const incidents = state.incidents;
   const toolCalls = investigation?.toolCalls ?? [];
   const cards = [
-    ['System status', state.apiHealth?.error ? 'Degraded' : 'Ready', 'API and database read path'],
-    ['Investigations', investigation ? '1 loaded' : '0 loaded', investigation?.status ?? 'Run or select an investigation'],
-    ['Incidents', String(incidents.length), incidents[0]?.serviceName ?? 'No incident loaded'],
-    ['Provider / model', (state.llmStatus?.provider ?? investigation?.provider ?? '—') + ' / ' + (state.llmStatus?.model ?? investigation?.model ?? '—'), 'Provider abstraction preserved'],
-    ['Langfuse status', investigation?.langfuseTraceId ? 'Trace linked' : 'Optional', investigation?.langfuseTraceId ?? 'Disabled or not yet traced'],
-    ['Database status', state.apiHealth?.error ? 'Unavailable' : 'Connected', 'Existing API health endpoint'],
-    ['Tool calls', String(toolCalls.length), 'Workflow observations'],
+    ['Investigation', investigation?.status ?? 'not started', investigation ? 'Persisted report loaded' : 'Select the detected incident'],
+    ['Evidence sources', String(toolCalls.length || 0), 'Logs, metrics, deployment and runbook'],
     ['Confidence', percent(investigation?.confidence), 'Structured report score'],
+    ['Runtime', investigation ? formatMs(investigation.latencyMs) : '—', (state.llmStatus?.provider ?? 'LLM') + ' / ' + (state.llmStatus?.model ?? 'unavailable')],
   ];
   $('metricGrid').innerHTML = cards.map(([label, value, note]) => '<article class="metric-card"><div><span class="metric-label">' + escapeHtml(label) + '</span><div class="metric-value">' + escapeHtml(value) + '</div></div><div class="metric-footnote">' + escapeHtml(note) + '</div></article>').join('');
-  $('heroIncident').textContent = incidents[0]?.title ?? 'No incidents detected';
+  const incident = incidents[0];
+  $('overview-title').textContent = incident?.title ?? 'No incidents detected';
+  $('heroReason').textContent = incident?.detectionReason ?? 'Seed telemetry to start a local investigation.';
 }
 
 function investigationForIncident(incident) {
@@ -174,12 +172,12 @@ function renderInvestigation() {
   const promptStep = steps.find((step) => step.stepType === 'prompt');
   const finalStep = steps.find((step) => step.stepType === 'final');
   $('investigationDetail').innerHTML =
-    '<article class="detail-card"><span class="detail-label">Incident</span><h4>' + escapeHtml(inv.incidentTitle) + '</h4><p>' + escapeHtml(inv.serviceName) + ' · ' + escapeHtml(inv.incidentId) + '</p></article>' +
-    '<article class="detail-card"><span class="detail-label">Root cause</span><p class="root-cause">' + escapeHtml(report?.probableRootCause ?? inv.probableRootCause ?? '—') + '</p></article>' +
-    '<article class="detail-card"><span class="detail-label">Timeline</span><p>Started ' + escapeHtml(formatDate(inv.startedAt)) + '<br>Completed ' + escapeHtml(formatDate(inv.completedAt)) + '<br>Duration ' + escapeHtml(formatMs(inv.latencyMs)) + '</p></article>' +
+    '<article class="detail-card"><span class="detail-label">Incident</span><h4>' + escapeHtml(inv.incidentTitle) + '</h4><p>' + escapeHtml(inv.serviceName) + ' · synthetic local dataset</p></article>' +
+    '<article class="detail-card"><span class="detail-label">Probable root cause</span><p class="root-cause">' + escapeHtml(report?.probableRootCause ?? inv.probableRootCause ?? '—') + '</p></article>' +
+    '<article class="detail-card"><span class="detail-label">Execution</span><p>Started ' + escapeHtml(formatDate(inv.startedAt)) + '<br>Completed ' + escapeHtml(formatDate(inv.completedAt)) + '<br>Duration ' + escapeHtml(formatMs(inv.latencyMs)) + '</p></article>' +
     '<article class="detail-card"><span class="detail-label">Confidence</span><div class="confidence-ring" style="--confidence:' + confidence + '%"><span>' + confidence + '%</span></div></article>' +
-    '<article class="detail-card full"><span class="detail-label">LLM reasoning</span><h4>Structured investigation report</h4><p>' + escapeHtml(report?.summary ?? inv.summary ?? '—') + '</p>' + (finalStep ? monoJson(JSON.parse(finalStep.content)) : '') + '</article>' +
-    '<article class="detail-card full"><span class="detail-label">Prompt context</span><h4>Prompt version ' + escapeHtml(inv.promptVersion) + '</h4><p>Provider ' + escapeHtml(inv.provider) + ' · Model ' + escapeHtml(inv.model) + '</p>' + (promptStep ? '<pre>' + escapeHtml(promptStep.content.slice(0, 1400)) + '</pre>' : '') + '</article>';
+    '<article class="detail-card full"><span class="detail-label">Structured result</span><h4>Evidence-backed summary</h4><p>' + escapeHtml(report?.summary ?? inv.summary ?? '—') + '</p></article>' +
+    '<details class="detail-card full"><summary>Technical context <span class="badge muted">prompt + validated JSON</span></summary><div class="details-body"><p>Provider ' + escapeHtml(inv.provider) + ' · Model ' + escapeHtml(inv.model) + ' · Prompt ' + escapeHtml(inv.promptVersion) + '</p>' + (finalStep ? monoJson(JSON.parse(finalStep.content)) : '') + (promptStep ? '<pre>' + escapeHtml(promptStep.content.slice(0, 1400)) + '</pre>' : '') + '</div></details>';
 }
 
 function renderTimeline() {
