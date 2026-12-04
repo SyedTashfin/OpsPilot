@@ -1,4 +1,4 @@
-# OpsPilot
+# OpsPilot — Local-First AI Operations Copilot
 
 [![CI](https://github.com/SyedTashfin/OpsPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/SyedTashfin/OpsPilot/actions/workflows/ci.yml)
 
@@ -313,3 +313,13 @@ GitHub Issues and the project board are the source of truth.
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
+
+## Related work and links
+
+Part of a documented engineering portfolio; every claim here is checkable against the code.
+
+- **Case study:** [OpsPilot — engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot)
+- **Next phase:** [opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) — tool permissions, human approval, evaluation gates and cloud deployment, in progress.
+- **Other projects:** [LLM Council](https://github.com/SyedTashfin/Local-Multi-LLM-Orchestrator) · [Multi-Tenant GitOps Lab](https://github.com/SyedTashfin/Outsight-MultiTenant-GitOps-Lab) · [Cloud Analytics ML Pipeline](https://github.com/SyedTashfin/Cloud-Analytics-ML-Pipeline) · [Thales Video Indexing](https://github.com/SyedTashfin/Thales-optronic-video-indexing)
+- **Profile:** [github.com/SyedTashfin](https://github.com/SyedTashfin) · [syedtashfin.com](https://syedtashfin.com)
+- **Upstream open source:** [contribution record](https://syedtashfin.com/open-source)
