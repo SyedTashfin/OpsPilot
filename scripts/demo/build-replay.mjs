@@ -11,6 +11,20 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
+// Recorded rows carry nested objects (log attributes, deployment metadata).
+// String() turns those into "[object Object]" in the published replay, which
+// reads as a rendering bug to anyone reviewing the recorded output.
+const fmtValue = (value) => {
+  if (value === null || value === undefined) return "";
+  // Recorded metrics arrive as 0.07416666666666667; three decimals is the
+  // precision the report itself carries.
+  if (typeof value === "number") {
+    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(3)));
+  }
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
 const [, , inputPath, outputPath] = process.argv;
 if (!inputPath || !outputPath) {
   console.error("usage: build-replay.mjs <investigation.json> <output.html>");
@@ -34,9 +48,9 @@ const toStep = (toolCall, index) => ({
       const entries = Object.entries(row).filter(
         ([key]) => !["id", "incidentId", "createdAt"].includes(key),
       );
-      return Object.fromEntries(entries.slice(0, 4).map(([k, v]) => [k, String(v).slice(0, 160)]));
+      return Object.fromEntries(entries.slice(0, 4).map(([k, v]) => [k, fmtValue(v).slice(0, 160)]));
     }
-    return { value: String(row).slice(0, 160) };
+    return { value: fmtValue(row).slice(0, 160) };
   }),
 });
 
