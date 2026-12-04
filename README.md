@@ -6,7 +6,7 @@ OpsPilot is a local-first AI operations copilot that investigates a synthetic pr
 
 The project is intentionally narrow and production-shaped. It is built to demonstrate AI engineering, observability, deterministic workflow design, provider abstraction, and release-quality local infrastructure without pretending to be a full enterprise incident platform.
 
-**Recorded demonstration (45 seconds):** [watch the local end-to-end investigation](docs/assets/demo/opspilot-recorded-demo.mp4) · [captions/transcript](docs/assets/demo/opspilot-recorded-demo.vtt). **This recording uses synthetic BeautyCorp telemetry and deterministic local demo output; it is not a live production system.**
+**Recorded demonstration (45 seconds):** [watch the local end-to-end investigation](docs/assets/demo/opspilot-recorded-demo.mp4) · [captions/transcript](docs/assets/demo/opspilot-recorded-demo.vtt) · [interactive recorded replay](docs/assets/demo/opspilot-recorded-replay.html). **Recorded from a real local run: synthetic BeautyCorp telemetry, four deterministic evidence queries, then one local `qwen2.5:3b-instruct` call (≈29 s) through Ollama. The replay contains recorded output only; neither asset is a live production system.**
 
 **Case study:** [OpsPilot — Local-First AI Operations Copilot](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot).
 

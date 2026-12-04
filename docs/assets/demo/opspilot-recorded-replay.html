@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpsPilot — recorded investigation replay</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0d;
+    --panel: #101216;
+    --panel-2: #15181d;
+    --border: #23262d;
+    --border-soft: #1b1e24;
+    --text: #e7e9ee;
+    --muted: #8b919c;
+    --accent: #5b8cff;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.55;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 22px 56px; }
+  .banner {
+    display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--panel); padding: 12px 14px; margin-bottom: 22px;
+    color: var(--muted); font-size: 13px;
+  }
+  .banner strong { color: var(--text); font-weight: 600; }
+  header.top { margin-bottom: 18px; }
+  .eyebrow {
+    margin: 0 0 6px; font: 600 11px/1.2 var(--mono);
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .meta { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  .meta code { font-family: var(--mono); color: #b9c0cc; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 22px; }
+  button {
+    font: inherit; font-size: 13px; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel-2); color: var(--text); padding: 8px 13px;
+  }
+  button:hover { border-color: #333844; }
+  button.primary { background: #1d2a4d; border-color: #2b3c6b; }
+  button:disabled { opacity: .45; cursor: default; }
+  .grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+  .card h2 {
+    margin: 0; padding: 13px 15px; font-size: 12px; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border-soft); font-family: var(--mono);
+  }
+  .steps { list-style: none; margin: 0; padding: 8px; }
+  .steps li {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 9px 9px; border-radius: 8px; border: 1px solid transparent;
+    color: var(--muted); font-size: 13px;
+  }
+  .steps li.active { border-color: var(--border); background: var(--panel-2); color: var(--text); }
+  .steps li.done { color: #a7aeba; }
+  .dot {
+    width: 18px; height: 18px; flex: none; border-radius: 50%;
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font: 600 10px/1 var(--mono); color: var(--muted); margin-top: 1px;
+  }
+  .steps li.done .dot { border-color: #2c4a3c; background: #12241c; color: var(--green); }
+  .steps li.active .dot { border-color: #35507f; background: #16233c; color: #9db8ff; }
+  .step-name { font-family: var(--mono); font-size: 12.5px; }
+  .step-sub { display: block; font-size: 11.5px; color: #6f7683; }
+  .detail { padding: 16px; min-height: 320px; }
+  .detail h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .detail .sub { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; font-family: var(--mono); }
+  .rows { display: grid; gap: 8px; }
+  .row {
+    border: 1px solid var(--border-soft); border-radius: 8px;
+    background: var(--panel-2); padding: 9px 11px;
+    font-family: var(--mono); font-size: 12px; color: #b7bec9;
+    overflow-wrap: anywhere;
+  }
+  .row .k { color: #6f7683; }
+  .row .v { color: #d7dce5; }
+  .kv { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    display: inline-block; font: 600 10.5px/1.6 var(--mono); text-transform: uppercase;
+    letter-spacing: .06em; padding: 1px 7px; border-radius: 5px;
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  .tag.ok { color: var(--green); border-color: #2c4a3c; background: #101f19; }
+  .tag.warn { color: var(--amber); border-color: #4a3d1c; background: #211d11; }
+  .report-block { margin-top: 14px; }
+  .report-block h4 {
+    margin: 0 0 6px; font: 600 11px/1.2 var(--mono); letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .report-block p { margin: 0 0 4px; }
+  ul.plain { margin: 0; padding-left: 18px; }
+  ul.plain li { margin: 0 0 5px; }
+  .confidence { display: flex; align-items: center; gap: 10px; }
+  .bar { height: 6px; width: 140px; border-radius: 3px; background: #1e222a; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--green); }
+  .empty { color: var(--muted); font-size: 13px; }
+  footer { margin-top: 24px; color: #6f7683; font-size: 12px; }
+  footer code { font-family: var(--mono); color: #8b919c; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <strong>Recorded replay.</strong>
+    <span>Real output persisted by one local OpsPilot run. Telemetry is synthetic. This page performs no inference and calls no model.</span>
+  </div>
+
+  <header class="top">
+    <p class="eyebrow">OpsPilot · incident investigation</p>
+    <h1 id="incidentTitle"></h1>
+    <p class="meta" id="incidentMeta"></p>
+  </header>
+
+  <div class="controls">
+    <button id="play" class="primary">Play replay</button>
+    <button id="step">Next step</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Workflow</h2>
+      <ul class="steps" id="steps"></ul>
+    </section>
+    <section class="card">
+      <h2>Recorded output</h2>
+      <div class="detail" id="detail"><p class="empty">Press “Play replay” or step through the workflow.</p></div>
+    </section>
+  </div>
+
+  <footer>
+    Source: one completed investigation recorded from the OpsPilot demo run
+    (<code id="footModel"></code>). Prompt version <code id="footPrompt"></code>.
+  </footer>
+</div>
+
+<script type="application/json" id="dataset">{"recordedFrom":"local OpsPilot run","provider":"ollama","model":"qwen2.5:3b-instruct","promptVersion":"incident-investigation-v1","incident":{"title":"Recommendation latency spike after feature-store timeout deployment","service":"recommendation-service","status":"completed"},"timing":{"startedAt":"2026-12-04T11:03:10.262Z","completedAt":"2026-12-04T11:03:39.646Z","latencyMs":29384,"promptChars":11167},"tools":[{"kind":"tool","order":1,"name":"query_logs","latencyMs":0,"status":"success","rows":[{"level":"info","message":"Generated personalized product recommendations","timestamp":"2026-06-26T09:45:00.000Z","attributes":"[object Object]"},{"level":"info","message":"Generated personalized product recommendations","timestamp":"2026-06-26T09:45:45.000Z","attributes":"[object Object]"},{"level":"info","message":"Generated personalized product recommendations","timestamp":"2026-06-26T09:46:30.000Z","attributes":"[object Object]"},{"level":"info","message":"Generated personalized product recommendations","timestamp":"2026-06-26T09:47:15.000Z","attributes":"[object Object]"},{"level":"info","message":"Recommendation request completed","timestamp":"2026-06-26T09:48:00.000Z","attributes":"[object Object]"},{"level":"warn","message":"Feature store latency above warning threshold","timestamp":"2026-06-26T09:48:30.000Z","attributes":"[object Object]"},{"level":"info","message":"Loaded customer segment features from cache","timestamp":"2026-06-26T09:48:45.000Z","attributes":"[object Object]"},{"level":"warn","message":"Feature store latency above warning threshold","timestamp":"2026-06-26T09:51:00.000Z","attributes":"[object Object]"},{"level":"error","message":"Feature store timeout after 2000ms while building recommendation candidates","timestamp":"2026-06-26T09:53:30.000Z","attributes":"[object Object]"},{"level":"error","message":"Feature store timeout after 2000ms while building recommendation candidates","timestamp":"2026-06-26T09:56:00.000Z","attributes":"[object Object]"},{"level":"error","message":"Feature store timeout after 2000ms while building recommendation candidates","timestamp":"2026-06-26T09:58:00.000Z","attributes":"[object Object]"},{"level":"error","message":"Feature store timeout after 2000ms while building recommendation candidates","timestamp":"2026-06-26T09:59:30.000Z","attributes":"[object Object]"}]},{"kind":"tool","order":2,"name":"query_metrics","latencyMs":0,"status":"success","rows":[{"avg":"0.07416666666666667","max":"0.18","min":"0.01","unit":"ratio"},{"avg":"1155","max":"2130","min":"420","unit":"ms"}]},{"kind":"tool","order":3,"name":"get_deployments","latencyMs":0,"status":"success","rows":[{"status":"succeeded","version":"rec-2026.06.1","metadata":"[object Object]","commitSha":"8f4c2a91"}]},{"kind":"tool","order":4,"name":"search_runbooks","latencyMs":1,"status":"success","rows":[{"slug":"recommendation-service-latency","score":"0.6378879737224574","title":"Recommendation Service Latency Runbook","chunkId":"9994f14e-3223-41c3-84d4-16d4dbf7d93b"},{"slug":"customer-chat-service-errors","score":"0.1924500969782501","title":"Customer Chat Service Error Runbook","chunkId":"73d6d980-c02b-4a57-85d3-85ca986884e7"},{"slug":"inventory-service-db-timeouts","score":"0.18463723911754015","title":"Inventory Service Database Timeout Runbook","chunkId":"cdcd985f-7b6b-4ec9-af14-70d0b83cd74d"},{"slug":"payment-service-rate-limits","score":"0.13638619401372631","title":"Payment Service Rate Limit Runbook","chunkId":"0890fc03-dde3-42c4-ac55-1161be388e82"},{"slug":"image-analysis-service-model-errors","score":"0.05892556708829311","title":"Image Analysis Service Model Error Runbook","chunkId":"8aef1286-1823-44f9-bce8-1f2c2eab04d6"}]}],"report":{"summary":"The incident is caused by the deployment of feature-store timeout tuning, leading to retry amplification and elevated p95 latency. This was confirmed by observing increased feature store timeout errors and higher recommendation request completion latencies.","probableRootCause":"Deployment rec-2026.06.1 changed feature-store timeout and retry behavior, causing retry amplification and elevated p95 latency.","confidence":0.8,"evidence":[{"source":"log","reference":"a69c85a0-f613-4b88-8805-a2c6bff4a76f","detail":"Generated personalized product recommendations with latency of 186ms, which is the highest observed latency in this incident."},{"source":"log","reference":"1ebe33bc-5ad7-4334-b262-1ac378c34c2d","detail":"Feature store latency above warning threshold with retry count of 2, indicating the deployment rec-2026.06.1 is likely the root cause."},{"source":"log","reference":"b7faa093-e758-4ac1-a227-e6fd4f8e0f1a","detail":"Feature store timeout after 2000ms with retry count of 4, further confirming the impact of deployment rec-2026.06.1."},{"source":"log","reference":"5cd2cd54-d3a6-4c40-91a2-02cd849386ff","detail":"Feature store timeout after 2000ms with retry count of 6, indicating the deployment rec-2026.06.1 is still causing issues."},{"source":"metric","reference":"p95_latency_ms","detail":"The average p95 latency increased from 420ms to 1155ms, which aligns with the observed increase in feature store timeout errors and recommendation request completion latencies."}],"runbooks":[{"title":"Recommendation Service Latency Runbook","quote":"Symptoms: p95 latency above 1200ms, feature-store timeout errors, elevated retry count. First checks: compare latency with latest deployment, inspect feature_store_timeout_ms attributes, check cache hit ratio, and review downstream feature store health."}],"nextDiagnostics":["Continue monitoring the system for further changes in p95 latency and feature store timeout errors.","Review logs and metrics to confirm that synthetic test traffic is not being mistaken for production traffic.","Compare the deployment rec-2026.06.1 with previous deployments to identify any changes in retry behavior or timeout settings."],"validatedJson":{"summary":"The incident is caused by the deployment of feature-store timeout tuning, leading to retry amplification and elevated p95 latency. This was confirmed by observing increased feature store timeout errors and higher recommendation request completion latencies.","probableRootCause":"Deployment rec-2026.06.1 changed feature-store timeout and retry behavior, causing retry amplification and elevated p95 latency.","confidence":0.8,"evidence":[{"source":"log","reference":"a69c85a0-f613-4b88-8805-a2c6bff4a76f","detail":"Generated personalized product recommendations with latency of 186ms, which is the highest observed latency in this incident."},{"source":"log","reference":"1ebe33bc-5ad7-4334-b262-1ac378c34c2d","detail":"Feature store latency above warning threshold with retry count of 2, indicating the deployment rec-2026.06.1 is likely the root cause."},{"source":"log","reference":"b7faa093-e758-4ac1-a227-e6fd4f8e0f1a","detail":"Feature store timeout after 2000ms with retry count of 4, further confirming the impact of deployment rec-2026.06.1."},{"source":"log","reference":"5cd2cd54-d3a6-4c40-91a2-02cd849386ff","detail":"Feature store timeout after 2000ms with retry count of 6, indicating the deployment rec-2026.06.1 is still causing issues."},{"source":"metric","reference":"p95_latency_ms","detail":"The average p95 latency increased from 420ms to 1155ms, which aligns with the observed increase in feature store timeout errors and recommendation request completion latencies."}],"citedRunbooks":[{"title":"Recommendation Service Latency Runbook","slug":"recommendation-service-latency","quote":"Symptoms: p95 latency above 1200ms, feature-store timeout errors, elevated retry count. First checks: compare latency with latest deployment, inspect feature_store_timeout_ms attributes, check cache hit ratio, and review downstream feature store health."}],"recommendedNextDiagnostics":["Continue monitoring the system for further changes in p95 latency and feature store timeout errors.","Review logs and metrics to confirm that synthetic test traffic is not being mistaken for production traffic.","Compare the deployment rec-2026.06.1 with previous deployments to identify any changes in retry behavior or timeout settings."]}}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("dataset").textContent);
+  var labels = [];
+  data.tools.forEach(function (tool) { labels.push({ kind: "tool", name: tool.name, latency: tool.latencyMs, data: tool }); });
+  labels.push({ kind: "llm", name: "LLM call", latency: data.timing.latencyMs, data: null });
+  labels.push({ kind: "report", name: "Final report", latency: null, data: null });
+
+  var index = -1;
+  var timer = null;
+  var elSteps = document.getElementById("steps");
+  var elDetail = document.getElementById("detail");
+
+  function fmtMs(ms) {
+    if (ms == null) return "";
+    return ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms";
+  }
+  function esc(text) {
+    return String(text).replace(/[&<>"]/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch];
+    });
+  }
+
+  document.getElementById("incidentTitle").textContent = data.incident.title;
+  document.getElementById("incidentMeta").innerHTML =
+    esc(data.incident.service) + " · synthetic local dataset · " +
+    esc(data.provider) + " / " + esc(data.model) + " · recorded " +
+    esc(new Date(data.timing.completedAt).toLocaleString("en-GB")) +
+    " · total " + esc(fmtMs(data.timing.latencyMs));
+  document.getElementById("footModel").textContent = data.provider + " / " + data.model;
+  document.getElementById("footPrompt").textContent = data.promptVersion;
+
+  function renderSteps() {
+    elSteps.innerHTML = labels.map(function (item, i) {
+      var cls = i === index ? "active" : i < index ? "done" : "";
+      return '<li class="' + cls + '"><span class="dot">' + (i < index ? "✓" : i + 1) + "</span>" +
+        '<span><span class="step-name">' + esc(item.name) + "</span>" +
+        '<span class="step-sub">' + (item.latency != null ? esc(fmtMs(item.latency)) : "application-owned") + "</span></span></li>";
+    }).join("");
+  }
+
+  function renderDetail() {
+    if (index < 0) {
+      elDetail.innerHTML = '<p class="empty">Press “Play replay” or step through the workflow.</p>';
+      return;
+    }
+    var item = labels[index];
+    if (item.kind === "tool") {
+      var rows = item.data.rows.map(function (row) {
+        return '<div class="row">' + Object.keys(row).map(function (k) {
+          return '<span class="k">' + esc(k) + '</span> <span class="v">' + esc(row[k]) + "</span>";
+        }).join(" · ") + "</div>";
+      }).join("");
+      elDetail.innerHTML =
+        "<h3>" + esc(item.name) + "</h3>" +
+        '<p class="sub">application-owned query · ' + esc(fmtMs(item.latency)) +
+        " · " + item.data.rows.length + " record" + (item.data.rows.length === 1 ? "" : "s") + " returned</p>" +
+        '<div class="rows">' + (rows || '<p class="empty">No records.</p>') + "</div>";
+      return;
+    }
+    if (item.kind === "llm") {
+      elDetail.innerHTML =
+        "<h3>One bounded model call</h3>" +
+        '<p class="sub">' + esc(data.provider) + " / " + esc(data.model) +
+        " · " + esc(fmtMs(data.timing.latencyMs)) + " · prompt " + esc(data.promptVersion) + "</p>" +
+        '<div class="rows"><div class="row"><span class="k">prompt assembled from</span> <span class="v">' +
+        data.tools.length + " evidence queries · " + data.timing.promptChars + " characters</span></div>" +
+        '<div class="row"><span class="k">model output</span> <span class="v">validated against the report schema before persistence</span></div></div>' +
+        '<div class="report-block"><h4>Why this matters</h4><p>The application decided what evidence to collect and owned the failure handling. The model only turned that evidence into the structured report below.</p></div>';
+      return;
+    }
+    var evidence = data.report.evidence.map(function (item2) {
+      return '<li><span class="tag">' + esc(item2.source) + "</span> " + esc(item2.detail || item2.reference) + "</li>";
+    }).join("");
+    var runbooks = data.report.runbooks.map(function (rb) {
+      return '<li><strong>' + esc(rb.title) + '</strong><br><span class="k">' + esc(rb.quote) + '</span></li>';
+    }).join("");
+    var next = data.report.nextDiagnostics.map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("");
+    elDetail.innerHTML =
+      "<h3>" + esc(data.report.probableRootCause) + "</h3>" +
+      '<p class="sub"><span class="tag ok">completed</span> confidence ' + Math.round(data.report.confidence * 100) + "%</p>" +
+      '<div class="confidence"><div class="bar"><span style="width:' + Math.round(data.report.confidence * 100) + '%"></span></div></div>' +
+      '<div class="report-block"><h4>Summary</h4><p>' + esc(data.report.summary) + "</p></div>" +
+      '<div class="report-block"><h4>Evidence cited</h4><ul class="plain">' + evidence + "</ul></div>" +
+      '<div class="report-block"><h4>Runbook retrieved (pgvector)</h4><ul class="plain">' + runbooks + "</ul></div>" +
+      '<div class="report-block"><h4>Recommended next diagnostics</h4><ul class="plain">' + next + "</ul></div>";
+  }
+
+  function advance() {
+    if (index >= labels.length - 1) { stop(); return; }
+    index += 1;
+    renderSteps(); renderDetail();
+    if (index === labels.length - 1) stop();
+  }
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.getElementById("play").textContent = "Play replay";
+  }
+  document.getElementById("play").addEventListener("click", function () {
+    if (timer) { stop(); return; }
+    if (index >= labels.length - 1) { index = -1; }
+    this.textContent = "Pause";
+    advance();
+    timer = setInterval(advance, 2200);
+  });
+  document.getElementById("step").addEventListener("click", function () { stop(); advance(); });
+  document.getElementById("reset").addEventListener("click", function () { stop(); index = -1; renderSteps(); renderDetail(); });
+
+  renderSteps();
+})();
+</script>
+</body>
+</html>

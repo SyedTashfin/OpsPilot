@@ -121,7 +121,7 @@ function renderMetrics() {
     ['Investigation', investigation?.status ?? 'not started', investigation ? 'Persisted report loaded' : 'Select the detected incident'],
     ['Evidence sources', String(toolCalls.length || 0), 'Logs, metrics, deployment and runbook'],
     ['Confidence', percent(investigation?.confidence), 'Structured report score'],
-    ['Runtime', investigation ? formatMs(investigation.latencyMs) : '—', (state.llmStatus?.provider ?? 'LLM') + ' / ' + (state.llmStatus?.model ?? 'unavailable')],
+    ['Runtime', investigation ? formatMs(investigation.latencyMs) : '—', (investigation?.provider ?? state.llmStatus?.provider ?? 'LLM') + ' / ' + (investigation?.model ?? state.llmStatus?.model ?? 'unavailable')],
   ];
   $('metricGrid').innerHTML = cards.map(([label, value, note]) => '<article class="metric-card"><div><span class="metric-label">' + escapeHtml(label) + '</span><div class="metric-value">' + escapeHtml(value) + '</div></div><div class="metric-footnote">' + escapeHtml(note) + '</div></article>').join('');
   const incident = incidents[0];

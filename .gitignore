@@ -9,3 +9,4 @@ coverage/
 .DS_Store
 *.log
 opspilot.db
+docs/demo-investigation.json

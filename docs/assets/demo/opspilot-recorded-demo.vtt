@@ -1,10 +1,10 @@
 WEBVTT
 
 00:00.000 --> 00:15.000
-Recorded local demonstration. OpsPilot loads a synthetic recommendation-service latency incident and its persisted investigation.
+Recorded local run. OpsPilot investigates a synthetic recommendation-service incident: synthetic telemetry, four bounded evidence queries, then one local model call.
 
 00:15.000 --> 00:30.000
-The structured report identifies a likely feature-store timeout and retry change, with confidence and a summary grounded in the supplied evidence.
+The persisted report gives a probable root cause, 80 percent confidence and a summary citing the deployment, latency metrics and feature-store timeout logs.
 
 00:30.000 --> 00:45.000
-The deterministic tool timeline exposes the log, metric, deployment and runbook steps that precede the single structured LLM result.
+The tool timeline shows what the application owned: query_logs, query_metrics, get_deployments, search_runbooks, then a single qwen2.5:3b-instruct call of about 29 seconds.
