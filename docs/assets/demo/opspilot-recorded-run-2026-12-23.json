@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "recordedDateUtc": "2026-12-23",
+    "backendSourceCommit": "229564f",
+    "source": "Persisted detail, incident and report returned by the actual local OpsPilot API after one genuine local Ollama invocation on generated BeautyCorp demo telemetry. No externally hosted inference or production data.",
+    "database": "Temporary PostgreSQL 14 with pgvector; synthetic seed only.",
+    "embeddingProvider": "ollama",
+    "embeddingModel": "nomic-embed-text:latest",
+    "workflowDurationMs": 19816,
+    "apiRequestDurationMs": 19820.629083037376,
+    "traceEnabled": false,
+    "rawPromptOmitted": true,
+    "recordedReportFieldsUnmodified": true
+  },
+  "incident": {
+    "id": "398ca582-9fc7-46fc-ad93-32d6d123c941",
+    "serviceName": "recommendation-service",
+    "title": "Recommendation latency spike after feature-store timeout deployment",
+    "severity": "sev2",
+    "status": "detected",
+    "detectedAt": "2026-06-26T09:58:00.000Z",
+    "startedAt": "2026-06-26T09:47:00.000Z",
+    "detectionReason": "recommendation-service p95 latency exceeded 1200ms and feature-store timeout errors increased after deployment rec-2026.06.1.",
+    "suspectedRootCause": "Deployment rec-2026.06.1 changed feature-store timeout and retry behavior, causing retry amplification and elevated p95 latency.",
+    "metadata": {
+      "synthetic": true,
+      "scenarioId": "beautycorp-rec-latency-2026-06-26",
+      "affectedSignals": [
+        "p95_latency_ms",
+        "http_error_rate",
+        "feature_store_timeout",
+        "retry_count"
+      ]
+    }
+  },
+  "investigation": {
+    "id": "92e24ee6-dc03-4f12-83de-1da25eb7714d",
+    "incidentId": "398ca582-9fc7-46fc-ad93-32d6d123c941",
+    "incidentTitle": "Recommendation latency spike after feature-store timeout deployment",
+    "serviceName": "recommendation-service",
+    "status": "completed",
+    "provider": "ollama",
+    "model": "qwen2.5:3b-instruct",
+    "promptVersion": "incident-investigation-v1",
+    "langfuseTraceId": null,
+    "startedAt": "2026-12-23T18:10:57.470Z",
+    "completedAt": "2026-12-23T18:11:17.286Z",
+    "latencyMs": 19816,
+    "createdAt": "2026-12-23T18:10:57.470Z"
+  },
+  "toolCalls": [
+    {
+      "id": "1e94eb2a-9d79-4eed-9671-be3e5d426423",
+      "toolName": "query_logs",
+      "input": {
+        "incidentId": "398ca582-9fc7-46fc-ad93-32d6d123c941"
+      },
+      "output": [
+        {
+          "id": "ed1b002d-af13-41f4-994b-f4ab4abca67d",
+          "level": "info",
+          "message": "Generated personalized product recommendations",
+          "timestamp": "2026-06-26T09:45:00.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 160,
+            "synthetic": true,
+            "environment": "production"
+          }
+        },
+        {
+          "id": "ead3400c-090f-45d2-8c4a-25b5f13b131c",
+          "level": "info",
+          "message": "Generated personalized product recommendations",
+          "timestamp": "2026-06-26T09:45:45.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 186,
+            "synthetic": true,
+            "environment": "production"
+          }
+        },
+        {
+          "id": "a351a814-1caf-4577-8cae-42d488357e53",
+          "level": "info",
+          "message": "Generated personalized product recommendations",
+          "timestamp": "2026-06-26T09:46:30.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 170,
+            "synthetic": true,
+            "environment": "production"
+          }
+        },
+        {
+          "id": "ffc33a25-ff8c-4013-97cf-50e6b96bad04",
+          "level": "info",
+          "message": "Generated personalized product recommendations",
+          "timestamp": "2026-06-26T09:47:15.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 176,
+            "synthetic": true,
+            "environment": "production"
+          }
+        },
+        {
+          "id": "39dcfc18-4fa3-423f-86c8-e3b3e2c005ec",
+          "level": "info",
+          "message": "Recommendation request completed",
+          "timestamp": "2026-06-26T09:48:00.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 210,
+            "synthetic": true,
+            "environment": "production"
+          }
+        },
+        {
+          "id": "cf809d5f-0069-495d-a7dc-b2cd04b57189",
+          "level": "warn",
+          "message": "Feature store latency above warning threshold",
+          "timestamp": "2026-06-26T09:48:30.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 1840,
+            "synthetic": true,
+            "retryCount": 2,
+            "customerSegment": "premium",
+            "deploymentVersion": "rec-2026.06.1",
+            "incidentScenarioId": "beautycorp-rec-latency-2026-06-26",
+            "featureStoreTimeoutMs": 2000
+          }
+        },
+        {
+          "id": "2a646934-a301-4001-bc5d-0b3b23284319",
+          "level": "info",
+          "message": "Loaded customer segment features from cache",
+          "timestamp": "2026-06-26T09:48:45.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 208,
+            "synthetic": true,
+            "environment": "production"
+          }
+        },
+        {
+          "id": "823ef430-1239-424e-b9b9-ecd06b3e4b4d",
+          "level": "warn",
+          "message": "Feature store latency above warning threshold",
+          "timestamp": "2026-06-26T09:51:00.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 1995,
+            "synthetic": true,
+            "retryCount": 3,
+            "customerSegment": "loyalty",
+            "deploymentVersion": "rec-2026.06.1",
+            "incidentScenarioId": "beautycorp-rec-latency-2026-06-26",
+            "featureStoreTimeoutMs": 2000
+          }
+        },
+        {
+          "id": "91304fb0-15ed-4bc4-9404-b7f0d4d88b6f",
+          "level": "error",
+          "message": "Feature store timeout after 2000ms while building recommendation candidates",
+          "timestamp": "2026-06-26T09:53:30.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 2150,
+            "synthetic": true,
+            "retryCount": 4,
+            "customerSegment": "premium",
+            "deploymentVersion": "rec-2026.06.1",
+            "incidentScenarioId": "beautycorp-rec-latency-2026-06-26",
+            "featureStoreTimeoutMs": 2000
+          }
+        },
+        {
+          "id": "f330ea5a-3b85-4f7a-bdae-910be4bbce6e",
+          "level": "error",
+          "message": "Feature store timeout after 2000ms while building recommendation candidates",
+          "timestamp": "2026-06-26T09:56:00.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 2305,
+            "synthetic": true,
+            "retryCount": 5,
+            "customerSegment": "loyalty",
+            "deploymentVersion": "rec-2026.06.1",
+            "incidentScenarioId": "beautycorp-rec-latency-2026-06-26",
+            "featureStoreTimeoutMs": 2000
+          }
+        },
+        {
+          "id": "a1b47abe-b349-4f3b-b38f-805c43244622",
+          "level": "error",
+          "message": "Feature store timeout after 2000ms while building recommendation candidates",
+          "timestamp": "2026-06-26T09:58:00.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 2460,
+            "synthetic": true,
+            "retryCount": 6,
+            "customerSegment": "premium",
+            "deploymentVersion": "rec-2026.06.1",
+            "incidentScenarioId": "beautycorp-rec-latency-2026-06-26",
+            "featureStoreTimeoutMs": 2000
+          }
+        },
+        {
+          "id": "587b438f-c1c2-45c8-a277-efcfa0f10025",
+          "level": "error",
+          "message": "Feature store timeout after 2000ms while building recommendation candidates",
+          "timestamp": "2026-06-26T09:59:30.000Z",
+          "attributes": {
+            "endpoint": "/v1/recommendations",
+            "latencyMs": 2615,
+            "synthetic": true,
+            "retryCount": 7,
+            "customerSegment": "loyalty",
+            "deploymentVersion": "rec-2026.06.1",
+            "incidentScenarioId": "beautycorp-rec-latency-2026-06-26",
+            "featureStoreTimeoutMs": 2000
+          }
+        }
+      ],
+      "status": "success",
+      "latencyMs": 1,
+      "createdAt": "2026-12-23T18:10:57.471Z"
+    },
+    {
+      "id": "be6fe370-a49f-426c-8160-69fa54cb9c38",
+      "toolName": "query_metrics",
+      "input": {
+        "incidentId": "398ca582-9fc7-46fc-ad93-32d6d123c941"
+      },
+      "output": [
+        {
+          "avg": 0.07416666666666667,
+          "max": 0.18,
+          "min": 0.01,
+          "unit": "ratio",
+          "samples": 6,
+          "metricName": "http_error_rate"
+        },
+        {
+          "avg": 1155,
+          "max": 2130,
+          "min": 420,
+          "unit": "ms",
+          "samples": 6,
+          "metricName": "p95_latency_ms"
+        }
+      ],
+      "status": "success",
+      "latencyMs": 0,
+      "createdAt": "2026-12-23T18:10:57.472Z"
+    },
+    {
+      "id": "f3003158-fc07-42b5-bfd1-7ed7d31d53c7",
+      "toolName": "get_deployments",
+      "input": {
+        "incidentId": "398ca582-9fc7-46fc-ad93-32d6d123c941"
+      },
+      "output": [
+        {
+          "id": "ea290633-6dd0-4426-a6bb-d3e48c40b8b7",
+          "status": "succeeded",
+          "version": "rec-2026.06.1",
+          "metadata": {
+            "risk": "medium",
+            "change": "feature-store timeout tuning"
+          },
+          "commitSha": "8f4c2a91",
+          "deployedAt": "2026-06-26T09:42:00.000Z",
+          "deployedBy": "beautycorp-deploy-bot"
+        }
+      ],
+      "status": "success",
+      "latencyMs": 0,
+      "createdAt": "2026-12-23T18:10:57.473Z"
+    },
+    {
+      "id": "cbe589e4-bc78-425d-bce5-e5dcb822eedb",
+      "toolName": "search_runbooks",
+      "input": {
+        "query": "Recommendation latency spike after feature-store timeout deployment recommendation-service p95 latency exceeded 1200ms and feature-store timeout errors increased after deployment rec-2026.06.1. recommendation-service"
+      },
+      "output": [
+        {
+          "slug": "recommendation-service-latency",
+          "score": 0.8917259670175192,
+          "title": "Recommendation Service Latency Runbook",
+          "chunkId": "eea07e89-b23d-4d36-94c6-41fbbfa8b1ef",
+          "content": "Symptoms: p95 latency above 1200ms, feature-store timeout errors, elevated retry count. First checks: compare latency with latest deployment, inspect feature_store_timeout_ms attributes, check cache hit ratio, and review downstream feature store health. Common root cause: a deployment reduces timeout budget or changes retry behavior, creating retry amplification. Safe response for V1 demo: rollback recommendation-service deployment rec-2026.06.1 or restore feature store timeout configuration after confirming logs and metrics.",
+          "metadata": {
+            "slug": "recommendation-service-latency",
+            "serviceName": "recommendation-service",
+            "contentLength": 531
+          },
+          "runbookId": "b959f9d3-d6d4-4844-97d0-b803e2fb4b7a",
+          "chunkIndex": 0,
+          "serviceName": "recommendation-service"
+        },
+        {
+          "slug": "inventory-service-db-timeouts",
+          "score": 0.704133509981081,
+          "title": "Inventory Service Database Timeout Runbook",
+          "chunkId": "95cbaeaa-74db-46be-bfdd-758f70111409",
+          "content": "Check warehouse synchronization lag, database connection pool saturation, slow product availability queries, and recent schema changes when inventory-service emits timeout warnings.",
+          "metadata": {
+            "slug": "inventory-service-db-timeouts",
+            "serviceName": "inventory-service",
+            "contentLength": 181
+          },
+          "runbookId": "85dfecb5-312d-4fb9-a11b-791c7e512089",
+          "chunkIndex": 0,
+          "serviceName": "inventory-service"
+        },
+        {
+          "slug": "payment-service-rate-limits",
+          "score": 0.6724383718220825,
+          "title": "Payment Service Rate Limit Runbook",
+          "chunkId": "7a572262-0e64-4780-a5c4-657d9c61b3aa",
+          "content": "For payment-service rate limit incidents, inspect gateway response codes, processor throttling, retry budgets, idempotency keys, and checkout error budget impact before recommending any operational action.",
+          "metadata": {
+            "slug": "payment-service-rate-limits",
+            "serviceName": "payment-service",
+            "contentLength": 205
+          },
+          "runbookId": "d6976f79-253a-4ec7-8a16-4ba6092f3f1e",
+          "chunkIndex": 0,
+          "serviceName": "payment-service"
+        },
+        {
+          "slug": "customer-chat-service-errors",
+          "score": 0.6207211850161256,
+          "title": "Customer Chat Service Error Runbook",
+          "chunkId": "4fa48047-ab95-4829-b1dc-842ab83345f5",
+          "content": "Investigate elevated customer-chat-service errors by checking prompt gateway status, retrieval latency, safety filter responses, and conversation store availability. Confirm that synthetic test traffic is not being mistaken for production traffic.",
+          "metadata": {
+            "slug": "customer-chat-service-errors",
+            "serviceName": "customer-chat-service",
+            "contentLength": 247
+          },
+          "runbookId": "eb08645b-ae05-40bd-a29c-677d3e6948b0",
+          "chunkIndex": 0,
+          "serviceName": "customer-chat-service"
+        },
+        {
+          "slug": "image-analysis-service-model-errors",
+          "score": 0.5817607829115777,
+          "title": "Image Analysis Service Model Error Runbook",
+          "chunkId": "b1c865c7-4d43-49aa-b7e4-06797237a90d",
+          "content": "Investigate model errors by checking model version, image preprocessing failures, GPU or CPU fallback mode, moderation responses, and request payload size distributions.",
+          "metadata": {
+            "slug": "image-analysis-service-model-errors",
+            "serviceName": "image-analysis-service",
+            "contentLength": 169
+          },
+          "runbookId": "11fd4d2c-7a18-47af-81bf-350dee60f55d",
+          "chunkIndex": 0,
+          "serviceName": "image-analysis-service"
+        }
+      ],
+      "status": "success",
+      "latencyMs": 31,
+      "createdAt": "2026-12-23T18:10:57.504Z"
+    }
+  ],
+  "report": {
+    "investigationId": "92e24ee6-dc03-4f12-83de-1da25eb7714d",
+    "langfuseTraceId": null,
+    "incidentId": "398ca582-9fc7-46fc-ad93-32d6d123c941",
+    "incidentTitle": "Recommendation latency spike after feature-store timeout deployment",
+    "serviceName": "recommendation-service",
+    "status": "completed",
+    "generatedAt": "2026-12-23T18:11:17.286Z",
+    "summary": "The incident is likely caused by the deployment of feature-store timeout tuning, which changed the retry behavior and amplification, leading to elevated p95 latency.",
+    "probableRootCause": "Deployment rec-2026.06.1 changed feature-store timeout and retry behavior, causing retry amplification and elevated p95 latency.",
+    "confidence": 0.95,
+    "evidence": [
+      {
+        "source": "log",
+        "reference": "ed1b002d-af13-41f4-994b-f4ab4abca67d",
+        "detail": "Generated personalized product recommendations with latency of 160ms"
+      },
+      {
+        "source": "log",
+        "reference": "ead3400c-090f-45d2-8c4a-25b5f13b131c",
+        "detail": "Generated personalized product recommendations with latency of 186ms"
+      },
+      {
+        "source": "log",
+        "reference": "a351a814-1caf-4577-8cae-42d488357e53",
+        "detail": "Generated personalized product recommendations with latency of 170ms"
+      },
+      {
+        "source": "log",
+        "reference": "ffc33a25-ff8c-4013-97cf-50e6b96bad04",
+        "detail": "Generated personalized product recommendations with latency of 176ms"
+      },
+      {
+        "source": "log",
+        "reference": "f330ea5a-3b85-4f7a-bdae-910be4bbce6e",
+        "detail": "Feature store timeout after 2000ms while building recommendation candidates with latency of 2150ms"
+      },
+      {
+        "source": "log",
+        "reference": "a1b47abe-b349-4f3b-b38f-805c43244622",
+        "detail": "Feature store timeout after 2000ms while building recommendation candidates with latency of 2460ms"
+      },
+      {
+        "source": "metric",
+        "reference": "p95_latency_ms",
+        "detail": "p95 latency increased from 420ms to 2130ms"
+      },
+      {
+        "source": "runbook",
+        "reference": "recommendation-service-latency",
+        "detail": "Symptoms: p95 latency above 1200ms, feature-store timeout errors, elevated retry count. First checks: compare latency with latest deployment, inspect feature_store_timeout_ms attributes, check cache hit ratio, and review downstream feature store health. Common root cause: a deployment reduces timeout budget or changes retry behavior, creating retry amplification."
+      }
+    ],
+    "citedRunbooks": [
+      {
+        "title": "Recommendation Service Latency Runbook",
+        "slug": "recommendation-service-latency",
+        "quote": "Symptoms: p95 latency above 1200ms, feature-store timeout errors, elevated retry count. First checks: compare latency with latest deployment, inspect feature_store_timeout_ms attributes, check cache hit ratio, and review downstream feature store health. Common root cause: a deployment reduces timeout budget or changes retry behavior, creating retry amplification."
+      }
+    ],
+    "recommendedNextDiagnostics": [
+      "Compare latency with the latest deployment and inspect feature_store_timeout_ms attributes.",
+      "Check cache hit ratio and review downstream feature store health.",
+      "Review logs and metrics for retry amplification."
+    ],
+    "supportingToolCalls": [
+      {
+        "toolName": "query_logs",
+        "status": "success",
+        "latencyMs": 1,
+        "createdAt": "2026-12-23T18:10:57.471Z"
+      },
+      {
+        "toolName": "query_metrics",
+        "status": "success",
+        "latencyMs": 0,
+        "createdAt": "2026-12-23T18:10:57.472Z"
+      },
+      {
+        "toolName": "get_deployments",
+        "status": "success",
+        "latencyMs": 0,
+        "createdAt": "2026-12-23T18:10:57.473Z"
+      },
+      {
+        "toolName": "search_runbooks",
+        "status": "success",
+        "latencyMs": 31,
+        "createdAt": "2026-12-23T18:10:57.504Z"
+      }
+    ]
+  },
+  "validationNotes": {
+    "reportConformsToSchema": true,
+    "modelEstimateNotCalibrated": true,
+    "modelClaimCaveat": "The cited p95 metric statement describes a temporal increase from 420 to 2130 ms. The retrieved metric output contains min=420, max=2130, avg=1155, samples=6 — a window summary, not an ordered time series. Those values do not independently establish a temporal increase. The model wording is preserved rather than corrected in the recorded report.",
+    "noRemediationExecuted": true,
+    "scope": "One synthetic fixture and one local generation; this is not a production incident, reliability benchmark, or accuracy evaluation."
+  }
+}

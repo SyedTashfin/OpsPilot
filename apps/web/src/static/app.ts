@@ -1,257 +1,223 @@
 export const clientScript = String.raw`
 const config = window.__OPSPILOT_CONFIG__ ?? { apiBaseUrl: 'http://localhost:4000', langfuseBaseUrl: 'http://localhost:3001' };
 const state = {
-  incidents: [],
-  selectedIncidentId: null,
-  currentInvestigation: null,
-  report: null,
-  apiHealth: null,
-  llmStatus: null,
-  search: '',
-  severity: 'all',
+  incidents: [], selectedIncidentId: null, currentInvestigation: null, report: null,
+  loadedInvestigations: new Map(), apiHealth: null, llmStatus: null,
+  search: '', severity: 'all', loading: false, running: false,
 };
-
+const routes = new Set(['overview','incidents','investigation','timeline','evidence','langfuse']);
+const toolLabels = { query_logs:'Query logs', query_metrics:'Query metrics', get_deployments:'Get deployments', search_runbooks:'Search runbooks' };
 const $ = (id) => document.getElementById(id);
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
-const formatDate = (value) => value ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
-const formatMs = (value) => typeof value === 'number' ? value + ' ms' : '—';
-const percent = (value) => typeof value === 'number' ? Math.round(value * 100) + '%' : '—';
-const monoJson = (value) => '<pre>' + escapeHtml(JSON.stringify(value ?? {}, null, 2)) + '</pre>';
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[char]));
+const formatDate = (value) => { const date = value ? new Date(value) : null; return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat('en', {dateStyle:'medium',timeStyle:'short'}).format(date) : '—'; };
+const formatMs = (value) => typeof value === 'number' && Number.isFinite(value) ? (value >= 1000 ? (value / 1000).toFixed(value % 1000 === 0 ? 0 : 2) + ' s' : value + ' ms') : '—';
+const percent = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1 ? Math.round(value * 100) + '%' : '—';
+const valueText = (value) => value == null ? '—' : typeof value === 'object' ? JSON.stringify(value) : typeof value === 'number' && Number.isFinite(value) ? String(Number(value.toFixed(3))) : String(value);
+const monoJson = (value) => '<pre tabindex="0">' + escapeHtml(JSON.stringify(value ?? null, null, 2)) + '</pre>';
+const titleCase = (s) => String(s ?? '').replace(/[-_]/g,' ').replace(/^./, c=>c.toUpperCase());
+const selectedIncident = () => state.incidents.find(i=>i.id===state.selectedIncidentId);
+const selectedInvestigation = () => state.currentInvestigation?.incidentId===state.selectedIncidentId ? state.currentInvestigation : null;
+const selectedReport = () => selectedInvestigation() ? state.report : null;
+const emptyState = (title, hint) => '<div class="empty-state"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(hint) + '</div>';
+const toArray = (v) => Array.isArray(v) ? v : [];
 
 async function api(path, options) {
-  const response = await fetch(config.apiBaseUrl.replace(/\/$/, '') + path, {
-    headers: { 'content-type': 'application/json' },
-    ...options,
-  });
+  const response = await fetch(config.apiBaseUrl.replace(/\/$/, '') + path, { headers:{'content-type':'application/json'}, ...options });
   if (!response.ok) throw new Error(path + ' failed: ' + response.status);
   return response.json();
 }
-
-function showAlert(message, tone = 'warn') {
-  $('alertRegion').innerHTML = '<div class="alert ' + tone + '">' + escapeHtml(message) + '</div>';
-}
+function showAlert(message, tone = 'warn') { $('alertRegion').innerHTML = '<div class="alert ' + tone + '">' + escapeHtml(message) + '</div>'; }
 function clearAlert() { $('alertRegion').innerHTML = ''; }
-
-async function loadDashboard() {
-  clearAlert();
-  try {
-    const [health, llm, incidentsResponse] = await Promise.all([
-      api('/api/health').catch((error) => ({ error: error.message })),
-      api('/api/llm/status').catch((error) => ({ error: error.message })),
-      api('/api/incidents'),
-    ]);
-    state.apiHealth = health;
-    state.llmStatus = llm;
-    state.incidents = incidentsResponse.items ?? [];
-    state.selectedIncidentId = state.selectedIncidentId ?? state.incidents[0]?.id ?? null;
-    const linkedInvestigationId = new URLSearchParams(location.search).get('investigationId');
-    if (linkedInvestigationId && state.currentInvestigation?.id !== linkedInvestigationId) {
-      const [detail, report] = await Promise.all([
-        api('/api/investigations/' + encodeURIComponent(linkedInvestigationId)),
-        api('/api/investigations/' + encodeURIComponent(linkedInvestigationId) + '/report'),
-      ]);
-      state.currentInvestigation = detail;
-      state.report = report;
-      state.selectedIncidentId = detail.incidentId;
-    }
-    renderAll();
-  } catch (error) {
-    renderAll();
-    showAlert(error instanceof Error ? error.message : 'Failed to load dashboard.');
-  }
+function rememberInvestigation(detail, report) {
+  state.loadedInvestigations.set(detail.incidentId, {detail,report});
+  state.currentInvestigation=detail; state.report=report; state.selectedIncidentId=detail.incidentId;
 }
-
-async function runInvestigation() {
-  if (!state.selectedIncidentId) {
-    showAlert('No incident is available to investigate. Seed telemetry first.');
-    return;
-  }
-  const button = $('runInvestigationButton');
-  button.disabled = true;
-  button.textContent = 'Running…';
-  clearAlert();
-  try {
-    const result = await api('/api/incidents/' + encodeURIComponent(state.selectedIncidentId) + '/investigations', { method: 'POST', body: '{}' });
-    await loadInvestigation(result.investigationId);
-    history.replaceState(null, '', '?investigationId=' + encodeURIComponent(result.investigationId) + '#investigation');
-    renderNavigation();
-  } catch (error) {
-    showAlert(error instanceof Error ? error.message : 'Investigation failed.');
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Run investigation';
-  }
+function updateUrl(route, replace = false) {
+  const url = new URL(location.href);
+  const inv = selectedInvestigation();
+  if (inv?.id) url.searchParams.set('investigationId',inv.id); else url.searchParams.delete('investigationId');
+  url.hash=route;
+  if (replace) history.replaceState(null,'',url); else history.pushState(null,'',url);
+  renderNavigation();
 }
-
 async function loadInvestigation(investigationId) {
   const [detail, report] = await Promise.all([
     api('/api/investigations/' + encodeURIComponent(investigationId)),
     api('/api/investigations/' + encodeURIComponent(investigationId) + '/report'),
   ]);
-  state.currentInvestigation = detail;
-  state.report = report;
-  renderAll();
+  rememberInvestigation(detail,report);
 }
-
-function statusPill(value) {
-  const normalized = String(value ?? 'unknown').toLowerCase();
-  const cls = normalized.includes('fail') ? 'error' : normalized.includes('complete') || normalized.includes('ok') || normalized.includes('available') ? 'success' : 'muted';
-  return '<span class="badge ' + cls + '">' + escapeHtml(value ?? 'unknown') + '</span>';
+async function loadDashboard() {
+  if (state.loading || state.running) return;
+  clearAlert(); state.loading=true; renderAll();
+  try {
+    const [health,llm,incidentsResponse] = await Promise.all([
+      api('/api/health').catch(e=>({error:e.message})),
+      api('/api/llm/status').catch(e=>({error:e.message})),
+      api('/api/incidents'),
+    ]);
+    state.apiHealth=health; state.llmStatus=llm;
+    state.incidents=toArray(incidentsResponse.items);
+    if (!selectedIncident()) state.selectedIncidentId=state.incidents[0]?.id ?? null;
+    const cached=state.loadedInvestigations.get(state.selectedIncidentId);
+    state.currentInvestigation=cached?.detail ?? null; state.report=cached?.report ?? null;
+    const linkedId=new URLSearchParams(location.search).get('investigationId');
+    if (linkedId) await loadInvestigation(linkedId);
+  } catch(error) {
+    showAlert(error instanceof Error ? error.message : 'Failed to load dashboard.', 'error');
+  } finally { state.loading=false; renderAll(); }
 }
-
+async function runInvestigation() {
+  if (state.running || state.loading) return;
+  if (!state.selectedIncidentId) { showAlert('No incident is available to investigate. Seed telemetry first.'); return; }
+  state.running=true; clearAlert(); renderAll();
+  const incidentId=state.selectedIncidentId;
+  try {
+    const result=await api('/api/incidents/' + encodeURIComponent(incidentId) + '/investigations', {method:'POST',body:'{}'});
+    await loadInvestigation(result.investigationId);
+    updateUrl('investigation',true);
+  } catch(error) { showAlert(error instanceof Error ? error.message : 'Investigation failed.', 'error'); }
+  finally { state.running=false; renderAll(); }
+}
+function statusTone(value) {
+  const s=String(value??'').toLowerCase();
+  if (['error','failed','failure','unavailable','sev1'].includes(s)) return 'error';
+  if (['degraded','running','detected','sev2','sev3','pending'].includes(s)) return 'warn';
+  if (['ok','ready','connected','completed','success','succeeded','available','resolved'].includes(s)) return 'success';
+  return 'muted';
+}
+function statusPill(value, severity = false) {
+  return '<span class="badge ' + statusTone(value) + (severity?' severity':'') + '">' + escapeHtml(value??'Unknown') + '</span>';
+}
+function statusItem(label,value,wide=false) {
+  return '<div class="status-item' +(wide?' wide':'')+'"><span class="status-dot '+statusTone(value)+'" aria-hidden="true"></span><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></div>';
+}
 function renderStatus() {
-  const health = state.apiHealth ?? {};
-  const llm = state.llmStatus ?? {};
-  const dbStatus = health.database ?? health.db ?? (health.error ? 'unavailable' : 'connected');
-  const langfuseStatus = state.currentInvestigation?.langfuseTraceId ? 'traced' : 'optional';
-  $('systemStatus').innerHTML = [
-    ['API', health.status ?? (health.error ? 'unavailable' : 'ready')],
-    ['Database', dbStatus],
-    ['Provider', llm.provider ?? '—'],
-    ['Model', llm.model ?? '—'],
-    ['Langfuse', langfuseStatus],
-  ].map(([label, value]) => '<div class="status-item"><span>' + escapeHtml(label) + '</span><span>' + escapeHtml(value) + '</span></div>').join('');
+  const health=state.apiHealth ?? {}, llm=state.llmStatus ?? {};
+  const apiStatus=health.error?'unavailable':health.status??'unknown';
+  const dbStatus=health.services?.database ?? health.database ?? health.db ?? (health.error?'unavailable':'unknown');
+  const modelStatus=llm.error?'unavailable':llm.health?.available===true?'available':llm.health?.available===false?'unavailable':'unknown';
+  const traceId=selectedInvestigation()?.langfuseTraceId;
+  const traceStatus=health.services?.langfuse==='error'?(traceId?'unavailable · trace stored':'unavailable (optional)'):(health.services?.langfuse ?? (traceId?'trace stored':'optional'));
+  $('systemStatus').innerHTML=statusItem('API',apiStatus)+statusItem('Database',dbStatus)+statusItem('Model',modelStatus)+statusItem('Langfuse',traceStatus,true)+
+    '<div class="status-item wide"><span>Provider</span><strong>'+escapeHtml((llm.provider??'unknown')+' / '+(llm.model??'unknown'))+'</strong></div>';
 }
-
-function renderMetrics() {
-  const investigation = state.currentInvestigation;
-  const incidents = state.incidents;
-  const toolCalls = investigation?.toolCalls ?? [];
-  const cards = [
-    ['Investigation', investigation?.status ?? 'not started', investigation ? 'Persisted report loaded' : 'Select the detected incident'],
-    ['Evidence sources', String(toolCalls.length || 0), 'Logs, metrics, deployment and runbook'],
-    ['Confidence', percent(investigation?.confidence), 'Structured report score'],
-    ['Runtime', investigation ? formatMs(investigation.latencyMs) : '—', (investigation?.provider ?? state.llmStatus?.provider ?? 'LLM') + ' / ' + (investigation?.model ?? state.llmStatus?.model ?? 'unavailable')],
-  ];
-  $('metricGrid').innerHTML = cards.map(([label, value, note]) => '<article class="metric-card"><div><span class="metric-label">' + escapeHtml(label) + '</span><div class="metric-value">' + escapeHtml(value) + '</div></div><div class="metric-footnote">' + escapeHtml(note) + '</div></article>').join('');
-  const incident = incidents[0];
-  $('overview-title').textContent = incident?.title ?? 'No incidents detected';
-  $('heroReason').textContent = incident?.detectionReason ?? 'Seed telemetry to start a local investigation.';
+function metricBlock(label,value,note) {
+  return '<div class="metric-block"><span class="metric-label">'+escapeHtml(label)+'</span><div class="metric-value">'+escapeHtml(value)+'</div><div class="metric-footnote">'+escapeHtml(note)+'</div></div>';
 }
-
-function investigationForIncident(incident) {
-  if (state.currentInvestigation?.incidentId === incident.id) return state.currentInvestigation;
-  return null;
+function renderContext() {
+  const incident=selectedIncident(), inv=selectedInvestigation();
+  $('incidentBreadcrumb').textContent=incident?.serviceName??'No incident selected';
+  $('incidentService').textContent=incident?titleCase(incident.serviceName):state.loading?'Loading incidents…':'Incident workspace';
+  $('overview-title').textContent=incident?.title??(state.loading?'':'No incidents detected');
+  $('heroReason').textContent=incident?.detectionReason??(state.loading?'':'Seed synthetic telemetry to start an investigation.');
+  $('incidentMeta').innerHTML=incident?statusPill(String(incident.severity??'unknown').toUpperCase(),true)+statusPill(incident.status)+'<span>Detected '+escapeHtml(formatDate(incident.detectedAt))+'</span>':'';
+  const run=$('runInvestigationButton'),refresh=$('refreshButton');
+  run.disabled=state.running||state.loading||!incident;
+  run.innerHTML=state.running?'Running…':'<span aria-hidden="true">▶</span> Run investigation';
+  refresh.disabled=state.running||state.loading; refresh.textContent=state.loading?'Refreshing…':'Refresh';
+  $('actionNote').textContent=state.running?'Waiting for the API to return. Progress is not streamed.':inv?'Run again to request a new investigation.':'Four evidence queries, then one model call.';
+  const calls=toArray(inv?.toolCalls);
+  $('metricGrid').innerHTML=metricBlock('Investigation',state.running?'Running':titleCase(inv?.status??'Not started'),inv?'Latest loaded result':'No report loaded')+
+    metricBlock('Evidence queries',inv?String(calls.length):'—',inv?'Recorded tool calls':'Expected: logs, metrics, deployments, runbooks')+
+    metricBlock('Model estimate',percent(inv?.confidence),'Not calibrated')+
+    metricBlock('Workflow duration',formatMs(inv?.latencyMs),'Recorded total runtime');
 }
-
+function selectIncident(incidentId) {
+  if (state.loading||state.running || !state.incidents.some(i=>i.id===incidentId)) return;
+  state.selectedIncidentId=incidentId;
+  const cached=state.loadedInvestigations.get(incidentId);
+  state.currentInvestigation=cached?.detail??null; state.report=cached?.report??null;
+  clearAlert(); updateUrl(currentRoute(),true); renderAll();
+}
 function renderIncidentRows() {
-  const query = state.search.toLowerCase();
-  const rows = state.incidents.filter((incident) => {
-    const matchesSeverity = state.severity === 'all' || incident.severity === state.severity;
-    const haystack = [incident.serviceName, incident.severity, incident.status, incident.title].join(' ').toLowerCase();
-    return matchesSeverity && haystack.includes(query);
-  });
-  $('incidentRows').innerHTML = rows.map((incident) => {
-    const inv = investigationForIncident(incident);
-    const selected = incident.id === state.selectedIncidentId ? ' class="selected"' : '';
-    return '<tr data-incident-id="' + escapeHtml(incident.id) + '"' + selected + '>' +
-      '<td><strong>' + escapeHtml(incident.serviceName) + '</strong><br><span class="metric-footnote">' + escapeHtml(incident.title) + '</span></td>' +
-      '<td>' + statusPill(String(incident.severity).toUpperCase()) + '</td>' +
-      '<td>' + statusPill(incident.status) + '</td>' +
-      '<td>' + escapeHtml(formatDate(incident.detectedAt)) + '</td>' +
-      '<td>' + statusPill(inv?.status ?? 'not started') + '</td>' +
-      '<td>' + escapeHtml(percent(inv?.confidence)) + '</td>' +
-      '</tr>';
-  }).join('') || '<tr><td colspan="6">No incidents match the current filters.</td></tr>';
-  document.querySelectorAll('[data-incident-id]').forEach((row) => row.addEventListener('click', () => {
-    state.selectedIncidentId = row.getAttribute('data-incident-id');
-    renderAll();
-  }));
+  const query=state.search.toLowerCase();
+  const rows=state.incidents.filter(incident=>(state.severity==='all' || incident.severity===state.severity) && [incident.serviceName,incident.severity,incident.status,incident.title].join(' ').toLowerCase().includes(query));
+  $('incidentRows').innerHTML=rows.map(incident=>{
+    const inv=state.loadedInvestigations.get(incident.id)?.detail;
+    const selected=incident.id===state.selectedIncidentId;
+    return '<tr data-incident-id="'+escapeHtml(incident.id)+'"'+(selected?' class="selected"':'')+'><td><button class="row-select" type="button" aria-pressed="'+selected+'"'+((state.running||state.loading)?' disabled':'')+'>'+escapeHtml(incident.serviceName)+'</button><span class="metric-footnote">'+escapeHtml(incident.title)+'</span></td><td>'+statusPill(String(incident.severity??'unknown').toUpperCase(),true)+'</td><td>'+statusPill(incident.status)+'</td><td>'+escapeHtml(formatDate(incident.detectedAt))+'</td><td>'+statusPill(inv?.status??'Not loaded')+'</td><td>'+escapeHtml(percent(inv?.confidence))+'</td></tr>';
+  }).join('') || '<tr><td colspan="6">'+(state.loading?'Loading incidents…':'No incidents match the current filters.')+'</td></tr>';
+  document.querySelectorAll('[data-incident-id]').forEach(row=>row.addEventListener('click',()=>selectIncident(row.getAttribute('data-incident-id'))));
 }
-
+function renderOverview() {
+  const inv=selectedInvestigation(), report=selectedReport();
+  if (!inv) { $('overviewResult').innerHTML=emptyState(state.running?'Investigation requested':'No report loaded', state.running?'The API will return the persisted report when complete.':'Select a detected incident and run an investigation.'); return; }
+  $('overviewResult').innerHTML='<div class="overview-result"><div class="result-copy"><span class="metric-label">Probable root cause</span><p class="root-cause">'+escapeHtml(report?.probableRootCause??inv.probableRootCause??'No cause recorded.')+'</p><p>'+escapeHtml(report?.summary??inv.summary??'')+'</p><div class="inline-links"><a href="#investigation" data-go="investigation">Open report →</a><a href="#evidence" data-go="evidence">Inspect evidence →</a></div></div><div class="result-side"><span class="metric-label">Suggested next diagnostic</span><strong>'+escapeHtml((toArray(report?.recommendedNextDiagnostics??inv.recommendedNextDiagnostics)[0])??'No recommendation recorded')+'</strong><p>Review the proposed diagnostic before taking action.</p></div></div>';
+}
+function parseContent(content) { try { return JSON.parse(content); } catch { return content; } }
 function renderInvestigation() {
-  const inv = state.currentInvestigation;
-  const report = state.report;
-  $('investigationStatusBadge').outerHTML = '<span id="investigationStatusBadge" class="badge ' + (inv?.status === 'completed' ? 'success' : 'muted') + '">' + escapeHtml(inv?.status ?? 'No investigation loaded') + '</span>';
-  if (!inv) {
-    $('investigationDetail').innerHTML = '<div class="empty-state">Run an investigation to populate the showcase page.</div>';
-    return;
-  }
-  const confidence = typeof inv.confidence === 'number' ? Math.round(inv.confidence * 100) : 0;
-  const steps = inv.steps ?? [];
-  const promptStep = steps.find((step) => step.stepType === 'prompt');
-  const finalStep = steps.find((step) => step.stepType === 'final');
-  $('investigationDetail').innerHTML =
-    '<article class="detail-card"><span class="detail-label">Incident</span><h4>' + escapeHtml(inv.incidentTitle) + '</h4><p>' + escapeHtml(inv.serviceName) + ' · synthetic local dataset</p></article>' +
-    '<article class="detail-card"><span class="detail-label">Probable root cause</span><p class="root-cause">' + escapeHtml(report?.probableRootCause ?? inv.probableRootCause ?? '—') + '</p></article>' +
-    '<article class="detail-card"><span class="detail-label">Execution</span><p>Started ' + escapeHtml(formatDate(inv.startedAt)) + '<br>Completed ' + escapeHtml(formatDate(inv.completedAt)) + '<br>Duration ' + escapeHtml(formatMs(inv.latencyMs)) + '</p></article>' +
-    '<article class="detail-card"><span class="detail-label">Confidence</span><div class="confidence-ring" style="--confidence:' + confidence + '%"><span>' + confidence + '%</span></div></article>' +
-    '<article class="detail-card full"><span class="detail-label">Structured result</span><h4>Evidence-backed summary</h4><p>' + escapeHtml(report?.summary ?? inv.summary ?? '—') + '</p></article>' +
-    '<details class="detail-card full"><summary>Technical context <span class="badge muted">prompt + validated JSON</span></summary><div class="details-body"><p>Provider ' + escapeHtml(inv.provider) + ' · Model ' + escapeHtml(inv.model) + ' · Prompt ' + escapeHtml(inv.promptVersion) + '</p>' + (finalStep ? monoJson(JSON.parse(finalStep.content)) : '') + (promptStep ? '<pre>' + escapeHtml(promptStep.content.slice(0, 1400)) + '</pre>' : '') + '</div></details>';
+  const inv=selectedInvestigation(), report=selectedReport();
+  $('investigationStatusBadge').outerHTML='<span id="investigationStatusBadge" class="badge '+statusTone(inv?.status)+'">'+escapeHtml(inv?.status??'No investigation loaded')+'</span>';
+  if (!inv) { $('investigationDetail').innerHTML=emptyState('No report loaded',state.running?'Waiting for the API to return.':'Run an investigation for the selected incident.'); return; }
+  const steps=toArray(inv.steps), promptStep=steps.find(s=>s.stepType==='prompt'), finalStep=steps.find(s=>s.stepType==='final');
+  const diagnostics=toArray(report?.recommendedNextDiagnostics??inv.recommendedNextDiagnostics);
+  const cited=toArray(report?.evidence??inv.evidence);
+  $('investigationDetail').innerHTML='<div class="report-layout"><div class="report-body">'+
+    '<div class="report-item"><h3>Probable root cause</h3><p class="root-cause">'+escapeHtml(report?.probableRootCause??inv.probableRootCause??'No cause recorded.')+'</p></div>'+
+    '<div class="report-item"><h3>Model-reported summary</h3><p>'+escapeHtml(report?.summary??inv.summary??'No summary recorded.')+'</p></div>'+
+    '<div class="report-item"><h3>Suggested next diagnostics</h3>'+(diagnostics.length?'<ol class="diagnostics">'+diagnostics.map(d=>'<li>'+escapeHtml(d)+'</li>').join('')+'</ol>':'<p class="quiet">No recommendations recorded.</p>')+'<p class="quiet" style="margin-top:9px">These are suggestions, not executed remediation.</p></div>'+
+    '<div class="inline-links"><a href="#evidence" data-go="evidence">Inspect '+cited.length+' report citation'+(cited.length===1?'':'s')+' and tool outputs →</a><a href="#timeline" data-go="timeline">Review execution →</a></div></div>'+
+    '<aside class="report-aside"><h3>Model estimate</h3><p class="estimate">'+escapeHtml(percent(inv.confidence))+'</p><p class="quiet">Self-reported; not calibrated or independently verified.</p><dl>'+[
+      ['Provider',inv.provider],['Model',inv.model],['Started',formatDate(inv.startedAt)],['Completed',formatDate(inv.completedAt)],['Duration',formatMs(inv.latencyMs)],['Prompt version',inv.promptVersion]
+    ].map(([label,value])=>'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value??'—')+'</dd>').join('')+'</dl></aside></div>'+
+    '<details class="technical-context"><summary><span>Technical context</span><span class="summary-note">Prompt and recorded JSON</span></summary><div class="details-body">'+(finalStep?'<h3>Recorded result</h3>'+monoJson(parseContent(finalStep.content)):'')+(promptStep?'<h3>Recorded prompt</h3><pre tabindex="0">'+escapeHtml(promptStep.content)+'</pre>':'')+(!(finalStep||promptStep)?'<p>No technical steps recorded.</p>':'')+'</div></details>';
 }
-
 function renderTimeline() {
-  const inv = state.currentInvestigation;
-  const calls = inv?.toolCalls ?? [];
-  const llmStep = (inv?.steps ?? []).find((step) => step.stepType === 'final');
-  const items = calls.map((call, index) => ({
-    title: call.toolName,
-    status: call.status,
-    latency: call.latencyMs,
-    createdAt: call.createdAt,
-    output: call.output,
-    index: index + 1,
-  }));
-  if (llmStep) items.push({ title: 'LLM', status: inv.status, latency: inv.latencyMs, createdAt: llmStep.createdAt, output: { provider: inv.provider, model: inv.model }, index: items.length + 1 });
-  if (inv) items.push({ title: 'Final report', status: inv.status, latency: inv.latencyMs, createdAt: inv.completedAt, output: { confidence: inv.confidence, evidence: inv.evidence?.length ?? 0 }, index: items.length + 1 });
-  $('timelineList').innerHTML = items.map((item) => '<article class="timeline-item"><div class="timeline-index">' + item.index + '</div><div><p class="timeline-title">' + escapeHtml(item.title) + '</p><div class="timeline-meta">' + escapeHtml(formatDate(item.createdAt)) + ' · latency ' + escapeHtml(formatMs(item.latency)) + '</div></div>' + statusPill(item.status) + '</article>').join('') || '<div class="empty-state">No timeline yet.</div>';
+  const inv=selectedInvestigation(), calls=toArray(inv?.toolCalls), finalStep=toArray(inv?.steps).find(s=>s.stepType==='final');
+  const items=calls.map(call=>({title:toolLabels[call.toolName]??call.toolName,sub:call.toolName,status:call.status,duration:formatMs(call.latencyMs),createdAt:call.createdAt}));
+  if (finalStep) items.push({title:'Model output',sub:inv.provider+' / '+inv.model,status:inv.status,duration:'—',createdAt:finalStep.createdAt});
+  if (inv?.completedAt || inv?.status==='completed') items.push({title:'Final report',sub:'Persisted result',status:inv.status,duration:'—',createdAt:inv.completedAt});
+  $('timelineList').innerHTML=items.length?'<div class="timeline-item timeline-head"><span>#</span><span>Step</span><span>Recorded at</span><span>Tool duration</span><span>Status</span></div>'+items.map((item,i)=>'<div class="timeline-item"><div class="timeline-index">'+String(i+1).padStart(2,'0')+'</div><div><p class="timeline-title">'+escapeHtml(item.title)+'</p><div class="timeline-meta">'+escapeHtml(item.sub??'')+'</div></div><div class="timeline-meta timeline-time">'+escapeHtml(formatDate(item.createdAt))+'</div><div class="timeline-meta timeline-duration">'+escapeHtml(item.duration)+'</div>'+statusPill(item.status)+'</div>').join(''):emptyState('No timeline loaded','Recorded steps appear after an investigation.');
 }
-
+const columns = {
+  query_logs:['timestamp','level','message','attributes'],
+  query_metrics:['metricName','unit','min','max','avg','samples'],
+  get_deployments:['version','commitSha','status','deployedAt','deployedBy','metadata'],
+  search_runbooks:['title','slug','score','content','chunkId'],
+};
+const columnLabels={metricName:'Metric',commitSha:'Commit',deployedAt:'Deployed',deployedBy:'By',chunkId:'Chunk',avg:'Average'};
+function toolTable(call) {
+  const raw=call.output;
+  const rows=Array.isArray(raw)?raw:toArray(raw?.rows??raw?.items);
+  if (!rows.length || !rows.every(r=>r && typeof r==='object' && !Array.isArray(r))) return '<p class="quiet">No tabular rows available. See raw output below.</p>';
+  const known=columns[call.toolName]??[];
+  const actual=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const selected=known.filter(k=>actual.includes(k));
+  if (!selected.length) selected.push(...actual.slice(0,8));
+  return '<div class="table-wrap" role="region" tabindex="0" aria-label="'+escapeHtml(toolLabels[call.toolName]??call.toolName)+' output table"><table><thead><tr>'+selected.map(k=>'<th scope="col">'+escapeHtml(columnLabels[k]??titleCase(k))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+selected.map(k=>'<td>'+escapeHtml(k==='timestamp'||k==='deployedAt'?formatDate(r[k]):valueText(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 function renderEvidence() {
-  const inv = state.currentInvestigation;
-  const report = state.report;
-  const toolCalls = inv?.toolCalls ?? [];
-  const evidence = report?.evidence ?? inv?.evidence ?? [];
-  const citedRunbooks = report?.citedRunbooks ?? inv?.citedRunbooks ?? [];
-  const sections = [];
-  for (const item of evidence) sections.push({ title: item.source + ' · ' + item.reference, summary: item.detail, body: item });
-  for (const runbook of citedRunbooks) sections.push({ title: 'runbook · ' + runbook.title, summary: runbook.quote, body: runbook });
-  for (const call of toolCalls) sections.push({ title: 'tool output · ' + call.toolName, summary: call.status + ' · ' + formatMs(call.latencyMs), body: call.output });
-  $('evidencePanel').innerHTML = sections.map((item) => '<details><summary><span>' + escapeHtml(item.title) + '</span><span class="badge muted">expand</span></summary><div class="details-body"><p>' + escapeHtml(item.summary) + '</p>' + monoJson(item.body) + '</div></details>').join('') || '<div class="empty-state">Evidence appears after an investigation completes.</div>';
+  const inv=selectedInvestigation(),report=selectedReport();
+  if(!inv){$('evidencePanel').innerHTML=emptyState('No evidence loaded','Evidence appears after an investigation completes.');return;}
+  const evidence=toArray(report?.evidence??inv.evidence), runbooks=toArray(report?.citedRunbooks??inv.citedRunbooks), calls=toArray(inv.toolCalls);
+  const row=(title, note, body)=>'<details><summary><span>'+escapeHtml(title)+'</span><span class="summary-note">'+escapeHtml(note)+'</span></summary><div class="details-body">'+body+'</div></details>';
+  $('evidencePanel').innerHTML='<h3>Original tool outputs ('+calls.length+')</h3>'+(calls.map(call=>row(toolLabels[call.toolName]??call.toolName,call.status+' · '+formatMs(call.latencyMs),toolTable(call)+'<details><summary>Raw output (JSON)</summary><div class="details-body">'+monoJson(call.output)+'</div></details>')).join('')||'<p class="quiet">No tool outputs recorded.</p>')+
+    '<h3>Report citations ('+evidence.length+')</h3>'+(evidence.map(e=>row(titleCase(e.source)+': '+String(e.detail??'').slice(0,120)+(String(e.detail??'').length>120?'…':''),'Model citation','<p>'+escapeHtml(e.detail)+'</p>'+monoJson(e))).join('')||'<p class="quiet">No report citations recorded.</p>')+
+    '<h3>Runbook citations ('+runbooks.length+')</h3>'+(runbooks.map(rb=>row(rb.title,rb.slug,'<p>'+escapeHtml(rb.quote)+'</p>'+monoJson(rb))).join('')||'<p class="quiet">No runbook citations recorded.</p>');
 }
-
 function renderLangfuse() {
-  const inv = state.currentInvestigation;
-  if (!inv) {
-    $('langfusePanel').innerHTML = '<div class="empty-state">No investigation trace loaded.</div>';
-    return;
-  }
-  const traceId = inv.langfuseTraceId;
-  const observations = (inv.toolCalls?.length ?? 0) + (inv.status ? 1 : 0);
-  const href = traceId ? config.langfuseBaseUrl.replace(/\/$/, '') + '/project/opspilot-dev/traces/' + encodeURIComponent(traceId) : '#';
-  $('langfusePanel').innerHTML = '<div class="langfuse-panel-inner">' +
-    metricBlock('Trace ID', traceId ?? 'Disabled / unavailable', 'Stored on investigation') +
-    metricBlock('Duration', formatMs(inv.latencyMs), 'Workflow latency') +
-    metricBlock('Observations', String(observations), 'Tools + LLM generation') +
-    metricBlock('Provider / model', inv.provider + ' / ' + inv.model, 'LLM abstraction') +
-    '<div class="langfuse-action"><p class="metric-footnote">Langfuse is linked, not embedded. OpsPilot remains the product read model.</p>' +
-    (traceId ? '<a class="button primary" href="' + escapeHtml(href) + '" target="_blank" rel="noreferrer">Open in Langfuse</a>' : '<button class="button ghost" disabled>Trace unavailable</button>') + '</div></div>';
+  const inv=selectedInvestigation();
+  if (!inv) { $('langfusePanel').innerHTML=emptyState('No trace loaded','Trace IDs are recorded when the optional integration is active.');return; }
+  const traceId=inv.langfuseTraceId; let href=null;
+  if (traceId) { try { const url=new URL(config.langfuseBaseUrl); if (['http:','https:'].includes(url.protocol)) href=url.toString().replace(/\/$/,'')+'/project/opspilot-dev/traces/'+encodeURIComponent(traceId); } catch {} }
+  $('langfusePanel').innerHTML='<dl class="trace-list">'+[
+    ['Trace ID', traceId??'Disabled / unavailable'],['Workflow duration',formatMs(inv.latencyMs)],['Recorded tool calls',String(toArray(inv.toolCalls).length)],['Provider',inv.provider],['Model',inv.model],['Prompt version',inv.promptVersion]
+  ].map(([label,value])=>'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value??'—')+'</dd>').join('')+'</dl>'+(href?'<a class="button primary" href="'+escapeHtml(href)+'" target="_blank" rel="noreferrer">Open in Langfuse</a>':'<button class="button ghost" disabled>Trace unavailable</button>');
 }
-
-function metricBlock(label, value, note) {
-  return '<article><span class="metric-label">' + escapeHtml(label) + '</span><div class="metric-value">' + escapeHtml(value) + '</div><div class="metric-footnote">' + escapeHtml(note) + '</div></article>';
-}
-
+function currentRoute() { const path=location.hash.slice(1);return routes.has(path)?path:'overview'; }
 function renderNavigation() {
-  const current = location.hash.replace('#', '') || 'overview';
-  document.querySelectorAll('[data-route]').forEach((link) => link.classList.toggle('active', link.getAttribute('data-route') === current));
+  const current=currentRoute();
+  document.querySelectorAll('[data-route]').forEach(link=>{const active=link.getAttribute('data-route')===current;if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
+  document.querySelectorAll('[data-section]').forEach(el=>{const key=el.getAttribute('data-section');el.hidden=key!==current&&!(current==='overview'&&key==='incidents');});
 }
-
-function renderAll() {
-  renderStatus();
-  renderMetrics();
-  renderIncidentRows();
-  renderInvestigation();
-  renderTimeline();
-  renderEvidence();
-  renderLangfuse();
-  renderNavigation();
-}
-
-$('refreshButton').addEventListener('click', loadDashboard);
-$('runInvestigationButton').addEventListener('click', runInvestigation);
-$('searchInput').addEventListener('input', (event) => { state.search = event.target.value; renderIncidentRows(); });
-$('severityFilter').addEventListener('change', (event) => { state.severity = event.target.value; renderIncidentRows(); });
-window.addEventListener('hashchange', renderNavigation);
-loadDashboard();
+function renderAll() { renderStatus();renderContext();renderOverview();renderIncidentRows();renderInvestigation();renderTimeline();renderEvidence();renderLangfuse();renderNavigation(); }
+$('refreshButton').addEventListener('click',loadDashboard);
+$('runInvestigationButton').addEventListener('click',runInvestigation);
+$('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderIncidentRows();});
+$('severityFilter').addEventListener('change',e=>{state.severity=e.target.value;renderIncidentRows();});
+document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);}});
+window.addEventListener('hashchange',renderNavigation);
+window.addEventListener('popstate',()=>{renderNavigation();const linked=new URLSearchParams(location.search).get('investigationId');if(linked&&linked!==selectedInvestigation()?.id)loadDashboard();});
+renderNavigation();loadDashboard();
 `;

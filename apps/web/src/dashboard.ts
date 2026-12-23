@@ -17,164 +17,74 @@ export function createDashboardHtml(config: DashboardConfig = resolveDashboardCo
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light" />
     <title>OpsPilot — AI Investigation Dashboard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/assets/styles.css" />
   </head>
   <body>
     <script>window.__OPSPILOT_CONFIG__ = ${serialized};</script>
-    <div class="app-shell">
-      <aside class="sidebar" aria-label="Primary navigation">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">OP</div>
-          <div>
-            <p class="eyebrow">OpsPilot</p>
-            <h1>Investigations</h1>
-          </div>
+    <header class="app-header">
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12h4l3-7 5 14 3-7h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><strong>OpsPilot</strong><span class="brand-divider" aria-hidden="true"></span><span class="brand-context">Investigations</span></div>
+      <span class="environment"><span class="status-dot"></span>Local demo · synthetic data</span>
+    </header>
+    <main class="main-panel">
+      <div class="breadcrumb">Incident workspace <span aria-hidden="true">/</span> <span id="incidentBreadcrumb">No incident selected</span></div>
+      <section class="incident-context" aria-labelledby="incidentService">
+        <div class="incident-copy">
+          <div class="incident-meta" id="incidentMeta"></div>
+          <h1 id="incidentService">Loading incidents…</h1>
+          <h2 id="overview-title"></h2>
+          <p id="heroReason"></p>
         </div>
-        <nav class="nav-list">
-          <a href="#overview" data-route="overview" class="active">Overview</a>
-          <a href="#incidents" data-route="incidents">Incidents</a>
-          <a href="#investigation" data-route="investigation">Investigation</a>
-          <a href="#timeline" data-route="timeline">Tool Timeline</a>
-          <a href="#evidence" data-route="evidence">Evidence</a>
-          <a href="#langfuse" data-route="langfuse">Langfuse</a>
-        </nav>
-        <div class="sidebar-card">
-          <span class="status-dot live"></span>
-          <div>
-            <strong>Local demo</strong>
-            <p>Synthetic telemetry. Investigation evidence is persisted locally.</p>
-          </div>
-        </div>
-      </aside>
-
-      <main class="main-panel">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">Synthetic incident · local execution</p>
-            <h2>Incident investigation</h2>
-          </div>
+        <div class="incident-actions">
           <div class="topbar-actions">
             <button id="refreshButton" class="button ghost" type="button">Refresh</button>
-            <button id="runInvestigationButton" class="button primary" type="button">Run investigation</button>
+            <button id="runInvestigationButton" class="button primary" type="button" disabled><span aria-hidden="true">▶</span> Run investigation</button>
           </div>
-        </header>
-
-        <section id="alertRegion" class="alert-region" aria-live="polite"></section>
-
-        <section class="hero-grid" aria-labelledby="overview-title">
-          <div class="hero-card">
-            <div class="hero-copy">
-              <p class="eyebrow">Open incident</p>
-              <h3 id="overview-title">Recommendation latency spike after feature-store timeout deployment</h3>
-              <p id="heroReason">Signals from metrics, logs, deployment history and a runbook are assembled before one structured generation.</p>
-            </div>
-            <div class="hero-stack" aria-label="Investigation flow summary">
-              <div><span>Workflow</span><strong>Four bounded tools, then one schema-checked report.</strong></div>
-              <div><span>Evidence</span><strong>Logs · metrics · deployment · runbook</strong></div>
-              <div><span>Output</span><strong>Root cause, confidence and next diagnostic.</strong></div>
-            </div>
-          </div>
-          <div class="status-card">
-            <p class="eyebrow">System status</p>
-            <div id="systemStatus" class="status-grid"></div>
-          </div>
+          <p id="actionNote" class="quiet">Four evidence queries, then one model call.</p>
+          <div id="alertRegion" class="alert-region" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="summary-strip" aria-label="Selected incident status">
+        <div id="metricGrid" class="metric-grid"></div>
+        <div class="system-health"><h2>System status</h2><div id="systemStatus" class="status-grid"></div></div>
+      </section>
+      <nav class="workspace-nav" aria-label="Incident workspace">
+        <a href="#overview" data-route="overview" aria-current="page">Overview</a>
+        <a href="#incidents" data-route="incidents">Incidents</a>
+        <a href="#investigation" data-route="investigation">Investigation</a>
+        <a href="#timeline" data-route="timeline">Timeline</a>
+        <a href="#evidence" data-route="evidence">Evidence</a>
+        <a href="#langfuse" data-route="langfuse">Trace</a>
+      </nav>
+      <div class="workspace">
+        <section id="overview" class="section-panel" data-section="overview">
+          <div class="section-header"><div><h2>Investigation overview</h2><p>Review the latest loaded result or choose an incident to investigate.</p></div></div>
+          <div id="overviewResult"></div>
         </section>
-
-        <section id="overview" class="section-panel" data-section>
-          <div class="section-header">
-            <div>
-              <p class="eyebrow">Platform health</p>
-              <h3>Operational overview</h3>
-            </div>
-            <span class="badge">Live API-backed</span>
-          </div>
-          <div id="metricGrid" class="metric-grid"></div>
+        <section id="investigation" class="section-panel" data-section="investigation" hidden>
+          <div class="section-header"><div><h2>Investigation report</h2><p>Model-generated findings with citations; review before acting.</p></div><span id="investigationStatusBadge" class="badge muted">No investigation loaded</span></div>
+          <div id="investigationDetail"></div>
         </section>
-
-        <section id="incidents" class="section-panel" data-section>
-          <div class="section-header">
-            <div>
-              <p class="eyebrow">Incident list</p>
-              <h3>Detected incidents</h3>
-            </div>
-            <div class="filters" role="search">
-              <input id="searchInput" type="search" placeholder="Search service, status, severity…" aria-label="Search incidents" />
-              <select id="severityFilter" aria-label="Filter by severity">
-                <option value="all">All severities</option>
-                <option value="sev1">SEV1</option>
-                <option value="sev2">SEV2</option>
-                <option value="sev3">SEV3</option>
-                <option value="sev4">SEV4</option>
-              </select>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Service</th>
-                  <th>Severity</th>
-                  <th>Status</th>
-                  <th>Detected</th>
-                  <th>Investigation</th>
-                  <th>Confidence</th>
-                </tr>
-              </thead>
-              <tbody id="incidentRows"></tbody>
-            </table>
-          </div>
+        <section id="incidents" class="section-panel" data-section="incidents">
+          <div class="section-header"><div><h2>Incident list</h2><p>Choose an incident to view or investigate.</p></div><div class="filters" role="search"><input id="searchInput" type="search" placeholder="Search incidents" aria-label="Search incidents" /><select id="severityFilter" aria-label="Filter by severity"><option value="all">All severities</option><option value="sev1">SEV1</option><option value="sev2">SEV2</option><option value="sev3">SEV3</option><option value="sev4">SEV4</option></select></div></div>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="Detected incidents table"><table class="incident-table"><thead><tr><th scope="col">Service / incident</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Detected</th><th scope="col">Loaded result</th><th scope="col">Model estimate</th></tr></thead><tbody id="incidentRows"></tbody></table></div>
         </section>
-
-        <section id="investigation" class="section-panel showcase" data-section>
-          <div class="section-header">
-            <div>
-              <p class="eyebrow">Investigation</p>
-              <h3>Result</h3>
-            </div>
-            <span id="investigationStatusBadge" class="badge muted">No investigation loaded</span>
-          </div>
-          <div id="investigationDetail" class="investigation-grid"></div>
-        </section>
-
-        <section id="timeline" class="section-panel" data-section>
-          <div class="section-header">
-            <div>
-              <p class="eyebrow">Tool timeline</p>
-              <h3>Workflow execution</h3>
-            </div>
-            <span class="badge">Deterministic order</span>
-          </div>
+        <section id="timeline" class="section-panel" data-section="timeline" hidden>
+          <div class="section-header"><div><h2>Tool timeline</h2><p>Recorded execution order; tool durations are distinct from total workflow time.</p></div></div>
           <div id="timelineList" class="timeline-list"></div>
         </section>
-
-        <section id="evidence" class="section-panel" data-section>
-          <div class="section-header">
-            <div>
-              <p class="eyebrow">Evidence panel</p>
-              <h3>Supporting signals</h3>
-            </div>
-            <span class="badge">Expandable</span>
-          </div>
-          <div id="evidencePanel" class="evidence-grid"></div>
+        <section id="evidence" class="section-panel" data-section="evidence" hidden>
+          <div class="section-header"><div><h2>Evidence panel</h2><p>Inspect report citations, runbook excerpts, and the original tool output.</p></div></div>
+          <div id="evidencePanel" class="evidence-list"></div>
         </section>
-
-        <section id="langfuse" class="section-panel" data-section>
-          <div class="section-header">
-            <div>
-              <p class="eyebrow">Observability</p>
-              <h3>Langfuse integration</h3>
-            </div>
-            <span class="badge">External trace</span>
-          </div>
-          <div id="langfusePanel" class="langfuse-panel"></div>
+        <section id="langfuse" class="section-panel" data-section="langfuse" hidden>
+          <div class="section-header"><div><h2>Langfuse integration</h2><p>Optional link to the investigation's recorded trace.</p></div></div>
+          <div id="langfusePanel"></div>
         </section>
-      </main>
-    </div>
+      </div>
+      <footer class="workspace-footer">Local investigation demo. Synthetic telemetry only; no remediation is executed by this workflow.</footer>
+    </main>
     <script type="module" src="/assets/app.js"></script>
   </body>
 </html>`;

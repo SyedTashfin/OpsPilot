@@ -10,6 +10,8 @@ The project is intentionally narrow and production-shaped. It is built to demons
 
 **Case study:** [OpsPilot — Local-First AI Operations Copilot](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot).
 
+**Recorded run, 23 December 2026:** [original synthetic tool outputs and persisted report](docs/assets/demo/opspilot-recorded-run-2026-12-23.json), from one genuine local `qwen2.5:3b-instruct` generation with PostgreSQL/pgvector and local embeddings. The workflow completed in 19.82 s. The reported confidence is a model estimate, not calibrated; the model also described metric minimum and maximum as a temporal increase, which the aggregated evidence does not establish. The 4 December recording above is a separate historical run.
+
 ![OpsPilot dashboard overview](docs/assets/screenshots/issue-010-dashboard/01-overview-page.png)
 
 ## Why this exists
@@ -264,6 +266,8 @@ Most local defaults are in `.env.example`. Important variables:
 `.env.example` contains local development secrets for self-hosted Langfuse only. Replace them before any non-local use.
 
 ## Quality gates
+
+Optional browser regression (uses the real web server and mocked synthetic HTTP responses; no database or model invocation): after installing Playwright separately and its Chromium browser, run `pnpm --filter @opspilot/web build` and `node scripts/dev/verify-dashboard.mjs`. If Playwright is installed outside this workspace, provide its local module path in `PLAYWRIGHT_MODULE_PATH`. The test covers deep links, navigation, evidence escaping, filters, run/refresh errors, and 320/390/1440 px layouts.
 
 Release verification uses:
 
