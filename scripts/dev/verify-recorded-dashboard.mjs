@@ -96,8 +96,38 @@ try {
           document.fonts.check('400 15px "Instrument Sans"'),
       ),
     );
-    await page.getByText("Observed p95 latency · 6 samples", { exact: true }).waitFor();
-    assert.match(await page.locator("#observedMetric").textContent(), /420 ms.*2130 ms/);
+    await page.getByText("Sampled log latencies", { exact: true }).waitFor();
+    assert.equal(await page.locator("#observedMetric circle").count(), 12);
+    assert.match(await page.locator("#observedMetric").textContent(), /420–2130 ms/);
+    const samples = fixture.toolCalls.find((call) => call.toolName === "query_logs").output;
+    for (const [index, sample] of samples.entries()) {
+      const point = page.locator("#observedMetric circle").nth(index);
+      assert.match(
+        await point.locator("title").textContent(),
+        new RegExp(
+          sample.timestamp.slice(11, 19) + " UTC · " + sample.attributes.latencyMs + " ms",
+        ),
+      );
+      const sx = Date.parse(
+        fixture.toolCalls.find((call) => call.toolName === "get_deployments").output[0].deployedAt,
+      );
+      const ex = Date.parse(samples.at(-1).timestamp);
+      assert.ok(
+        Math.abs(
+          Number(await point.getAttribute("cx")) -
+            (42 + ((Date.parse(sample.timestamp) - sx) / (ex - sx)) * 382),
+        ) < 0.0001,
+      );
+    }
+    await page.getByRole("link", { name: "Source logs" }).click();
+    assert.equal(new URL(page.url()).hash, "#evidence");
+    const logs = page.locator('#evidencePanel [data-tool="query_logs"]');
+    assert.ok(await logs.evaluate((el) => el.open));
+    assert.equal(await logs.locator("tbody tr").count(), samples.length);
+    await logs.locator("summary").first().click();
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
+
+    await page.locator(".session-details > summary").click();
     assert.match(await page.locator("#systemStatus").textContent(), /Read-only/);
     assert.match(await page.locator("#systemStatus").textContent(), /Live inferenceOff/);
     assert.ok(

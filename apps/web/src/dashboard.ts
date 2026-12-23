@@ -44,8 +44,6 @@ export function createDashboardHtml(
       <span class="environment"><span class="status-dot"></span>${recorded ? "Recorded demo · synthetic data" : "Local demo · synthetic data"}</span>
     </header>
     <main class="main-panel">
-      ${recorded ? `<aside class="recorded-notice" aria-label="Recorded demonstration"><div><strong>Recorded investigation · 23 Dec 2026</strong><p>Local Ollama run on synthetic telemetry. Read-only; no live inference or backend access.</p></div><a href="./investigation.json" download>Download the recorded data ↓</a></aside>` : ""}
-      <div class="breadcrumb">Incident workspace <span aria-hidden="true">/</span> <span id="incidentBreadcrumb">No incident selected</span></div>
       <section class="incident-context" aria-labelledby="incidentService">
         <div class="incident-copy">
           <div class="incident-meta" id="incidentMeta"></div>
@@ -53,19 +51,16 @@ export function createDashboardHtml(
           <h2 id="overview-title"></h2>
           <p id="heroReason"></p>
         </div>
-        <div class="incident-side"><div id="observedMetric" class="observed-metric"></div><div class="incident-actions">
+        <div class="incident-actions">
           <div class="topbar-actions">
             <button id="refreshButton" class="button ghost" type="button">${recorded ? "Reload record" : "Refresh"}</button>
             ${recorded ? '<a class="button primary" id="inspectEvidenceLink" href="#evidence" data-go="evidence" data-scroll="true">Inspect evidence →</a><a class="button ghost" id="localRunLink" href="https://github.com/SyedTashfin/OpsPilot#quick-start" target="_blank" rel="noopener noreferrer">Run locally ↗</a>' : '<button id="runInvestigationButton" class="button primary" type="button" disabled><span aria-hidden="true">▶</span> Run investigation</button>'}
           </div>
-          <p id="actionNote" class="quiet">${recorded ? "New investigations run only in a local installation." : "Four evidence queries, then one model call."}</p>
+          <p id="actionNote" class="quiet">${recorded ? "Read-only · saved 23 Dec 2026" : "Four evidence queries, then one model call."}</p>
           <div id="alertRegion" class="alert-region" role="status" aria-live="polite"></div>
-        </div></div>
+        </div>
       </section>
-      <section class="summary-strip" aria-label="Selected incident status">
-        <div id="metricGrid" class="metric-grid"></div>
-        <div class="system-health"><h2>${recorded ? "Demo status" : "System status"}</h2><div id="systemStatus" class="status-grid"></div></div>
-      </section>
+      <p class="run-line" id="metricGrid"></p>
       <nav class="workspace-nav" aria-label="Incident workspace">
         <a href="#overview" data-route="overview" aria-current="page">Overview</a>
         <a href="#incidents" data-route="incidents">Incidents</a>
@@ -76,7 +71,7 @@ export function createDashboardHtml(
       </nav>
       <div class="workspace">
         <section id="overview" class="section-panel" data-section="overview">
-          <div class="section-header"><div><h2>Investigation overview</h2><p>${recorded ? "Explore the saved report and its source data." : "Review the latest loaded result or choose an incident to investigate."}</p></div></div>
+          <div id="observedMetric" class="observed-metric"></div>
           <div id="overviewResult"></div>
         </section>
         <section id="investigation" class="section-panel" data-section="investigation" hidden>
@@ -85,7 +80,7 @@ export function createDashboardHtml(
         </section>
         <section id="incidents" class="section-panel" data-section="incidents">
           <div class="section-header"><div><h2>Incident list</h2><p>${recorded ? "Filter or select the recorded synthetic incident." : "Choose an incident to view or investigate."}</p></div><div class="filters" role="search"><input id="searchInput" type="search" placeholder="Search incidents" aria-label="Search incidents" /><select id="severityFilter" aria-label="Filter by severity"><option value="all">All severities</option><option value="sev1">SEV1</option><option value="sev2">SEV2</option><option value="sev3">SEV3</option><option value="sev4">SEV4</option></select></div></div>
-          <div class="table-wrap" role="region" tabindex="0" aria-label="Detected incidents table"><table class="incident-table"><thead><tr><th scope="col">Service / incident</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Detected</th><th scope="col">Loaded result</th><th scope="col">Model estimate</th></tr></thead><tbody id="incidentRows"></tbody></table></div>
+          <div class="table-wrap" role="region" tabindex="0" aria-label="Detected incidents table"><table class="incident-table"><thead><tr><th scope="col">Service / incident</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Detected</th><th scope="col">Loaded result</th></tr></thead><tbody id="incidentRows"></tbody></table></div>
         </section>
         <section id="timeline" class="section-panel" data-section="timeline" hidden>
           <div class="section-header"><div><h2>Tool timeline</h2><p>Recorded execution order; tool durations are distinct from total workflow time.</p></div></div>
@@ -100,6 +95,11 @@ export function createDashboardHtml(
           <div id="langfusePanel"></div>
         </section>
       </div>
+      <details class="session-details">
+        <summary><span>${recorded ? "Recorded session details" : "System status"}</span><span class="summary-note">${recorded ? "Synthetic data · no live inference" : "API · database · model"}</span></summary>
+        <div id="systemStatus" class="status-grid"></div>
+        ${recorded ? '<p>Recorded 23 December 2026 using local Ollama. <a href="./investigation.json" download>Download the recorded data ↓</a></p>' : ""}
+      </details>
       <footer class="workspace-footer">${recorded ? "Read-only demonstration of a real recorded local run on synthetic telemetry. No live inference, backend access, or remediation." : "Local investigation demo. Synthetic telemetry only; no remediation is executed by this workflow."}</footer>
     </main>
     <script type="module" src="${assetPrefix}app.js"></script>

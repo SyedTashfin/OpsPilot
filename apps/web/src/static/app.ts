@@ -153,31 +153,39 @@ function renderStatus() {
   $('systemStatus').innerHTML=statusItem('API',apiStatus)+statusItem('Database',dbStatus)+statusItem('Model',modelStatus)+statusItem('Langfuse',traceStatus,true)+
     '<div class="status-item wide"><span>Provider</span><strong>'+escapeHtml((llm.provider??'unknown')+' / '+(llm.model??'unknown'))+'</strong></div>';
 }
-function metricBlock(label,value,note) {
-  return '<div class="metric-block"><span class="metric-label">'+escapeHtml(label)+'</span><div class="metric-value">'+escapeHtml(value)+'</div><div class="metric-footnote">'+escapeHtml(note)+'</div></div>';
+function formatUtc(ms,seconds=false) { return new Date(ms).toISOString().slice(11,seconds?19:16); }
+function renderObservedMetric(inv) {
+  const calls=toArray(inv?.toolCalls), target=$('observedMetric');
+  const logCall=calls.find(call=>call.toolName==='query_logs'&&call.status==='success');
+  const points=toArray(logCall?.output).map(row=>({t:Date.parse(row.timestamp),value:row.attributes?.latencyMs,message:typeof row.message==='string'?row.message:''})).filter(row=>Number.isFinite(row.t)&&Number.isFinite(row.value)&&row.value>=0).sort((a,b)=>a.t-b.t);
+  if(!points.length) { target.innerHTML='';target.hidden=true;return; }
+  const deploymentCall=calls.find(call=>call.toolName==='get_deployments'&&call.status==='success');
+  const deployments=toArray(deploymentCall?.output).map(row=>({t:Date.parse(row.deployedAt),version:typeof row.version==='string'?row.version:''})).filter(row=>Number.isFinite(row.t)&&row.t<=points[points.length-1].t).sort((a,b)=>b.t-a.t);
+  const release=deployments[0], start=Math.min(points[0].t,release?.t??points[0].t), end=points[points.length-1].t;
+  const maxValue=Math.max(...points.map(point=>point.value)), maxY=Math.max(1000,Math.ceil(maxValue/1000)*1000);
+  const x=t=>42+((t-start)/Math.max(end-start,1))*382, y=v=>145-(v/maxY)*113;
+  const grid=[0,maxY/2,maxY].map(v=>'<line x1="42" x2="424" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e4e5e6"/><text x="35" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v)+'</text>').join('');
+  const times=[start,start+(end-start)/2,end].map((t,index)=>'<text x="'+x(t)+'" y="168" text-anchor="'+(index===0?'start':index===2?'end':'middle')+'">'+formatUtc(t)+'</text>').join('');
+  const marker=release?'<g><title>'+escapeHtml(release.version)+' deployment at '+formatUtc(release.t)+' UTC</title><line x1="'+x(release.t)+'" x2="'+x(release.t)+'" y1="27" y2="145" stroke="#16181a" stroke-dasharray="3 3"/><rect x="'+(x(release.t)-3)+'" y="22" width="6" height="6" fill="#f2c14e"/></g>':'';
+  const marks=points.map(point=>'<circle cx="'+x(point.t)+'" cy="'+y(point.value)+'" r="3.1" fill="#16181a"><title>'+formatUtc(point.t,true)+' UTC · '+escapeHtml(String(point.value))+' ms · '+escapeHtml(point.message)+'</title></circle>').join('');
+  const metrics=calls.find(call=>call.toolName==='query_metrics'&&call.status==='success');
+  const range=toArray(metrics?.output).find(row=>row.metricName==='p95_latency_ms'&&row.unit==='ms'&&[row.min,row.max,row.avg,row.samples].every(Number.isFinite)&&row.min>=0&&row.max>=row.min&&row.samples>0);
+  target.hidden=false;
+  target.innerHTML='<div class="chart-heading"><div><h2>Sampled log latencies</h2><p>'+points.length+' recorded log samples · UTC · milliseconds</p></div><a href="#evidence" data-go="evidence" data-scroll="true" data-source-logs="true">Source logs →</a></div><svg class="latency-plot" viewBox="0 0 440 182" role="img" aria-label="Recorded individual log event latencies, plotted by UTC timestamp. These are not p95 aggregates."><g class="plot-labels">'+grid+'<text x="42" y="16">ms</text>'+times+'</g>'+marker+marks+'</svg><div class="chart-caption">'+(release?'<span class="deploy-key">Deployment '+escapeHtml(release.version)+' · '+formatUtc(release.t)+' UTC</span>':'')+'<span>Dots are individual log events, not continuous traffic or p95.</span></div>'+(range?'<p class="aggregate-line">Separate p95 window summary: '+escapeHtml(String(range.min))+'–'+escapeHtml(String(range.max))+' ms; mean '+escapeHtml(String(range.avg))+' ms · '+escapeHtml(String(range.samples))+' samples. Aggregates, not chronology.</p>':'');
 }
 function renderContext() {
   const incident=selectedIncident(), inv=selectedInvestigation();
-  $('incidentBreadcrumb').textContent=incident?.serviceName??'No incident selected';
-  const isRecommendation=incident?.serviceName==='recommendation-service' && incident?.title?.startsWith('Recommendation latency spike');
-  $('incidentService').textContent=incident?(isRecommendation?'Service slows down.':titleCase(incident.serviceName)):state.loading?'Loading incidents…':'Incident workspace';
-  if(isRecommendation) $('incidentService').innerHTML='Service slows <mark>down.</mark>';
+  $('incidentService').textContent=incident?titleCase(incident.serviceName):state.loading?'Loading incidents…':'Incident workspace';
   $('overview-title').textContent=incident?.title??(state.loading?'':'No incidents detected');
   $('heroReason').textContent=incident?.detectionReason??(state.loading?'':recordedMode?'The saved investigation is unavailable.':'Seed synthetic telemetry to start an investigation.');
   $('incidentMeta').innerHTML=incident?statusPill(String(incident.severity??'unknown').toUpperCase(),true)+statusPill(incident.status)+'<span>Detected '+escapeHtml(formatDate(incident.detectedAt))+'</span>':'';
   const run=$('runInvestigationButton'),refresh=$('refreshButton');
   if(run){run.disabled=state.running||state.loading||!incident;run.innerHTML=state.running?'Running…':'<span aria-hidden="true">▶</span> Run investigation';}
   refresh.disabled=state.running||state.loading; refresh.textContent=state.loading?'Loading…':recordedMode?'Reload record':'Refresh';
-  $('actionNote').textContent=recordedMode?'New investigations run only in a local installation.':state.running?'Waiting for the API to return. Progress is not streamed.':inv?'Run again to request a new investigation.':'Four evidence queries, then one model call.';
+  $('actionNote').textContent=recordedMode?'Read-only · saved 23 Dec 2026':state.running?'Waiting for the API to return. Progress is not streamed.':inv?'Run again to request a new investigation.':'Four evidence queries, then one model call.';
   const calls=toArray(inv?.toolCalls);
-  const metrics=calls.find(call=>call.toolName==='query_metrics'&&call.status==='success');
-  const range=toArray(metrics?.output).find(row=>row.metricName==='p95_latency_ms'&&row.unit==='ms'&&[row.min,row.max,row.avg,row.samples].every(Number.isFinite)&&row.min>=0&&row.max>=row.min&&row.samples>0);
-  $('observedMetric').innerHTML=range?'<div class="signal-label">Observed p95 latency · '+escapeHtml(String(range.samples))+' samples</div><div class="signal-values"><div><span>Minimum</span><strong>'+escapeHtml(String(range.min))+' <small>ms</small></strong></div><div><span>Maximum</span><strong>'+escapeHtml(String(range.max))+' <small>ms</small></strong></div></div><svg class="signal-chart" viewBox="0 0 300 44" role="img" aria-label="Minimum and maximum recorded p95 latency, not a time series"><rect x="0" y="0" width="'+(range.max>0?Math.round(range.min/range.max*300):0)+'" height="14" fill="#707579"/><rect x="0" y="25" width="'+(range.max>0?300:0)+'" height="14" fill="#16181a"/></svg><p>Mean '+escapeHtml(String(range.avg))+' ms. Window aggregates, not chronology.</p>':'';
-  $('observedMetric').hidden=!range;
-  $('metricGrid').innerHTML=metricBlock('Investigation',state.running?'Running':titleCase(inv?.status??'Not started'),inv?(recordedMode?'Saved 23 Dec 2026':'Latest loaded result'):'No report loaded')+
-    metricBlock('Evidence queries',inv?String(calls.length):'—',inv?'Recorded tool calls':'Expected: logs, metrics, deployments, runbooks')+
-    metricBlock('Model estimate',percent(inv?.confidence),'Not calibrated')+
-    metricBlock('Workflow duration',formatMs(inv?.latencyMs),'Recorded total runtime');
+  renderObservedMetric(inv);
+  $('metricGrid').textContent=inv?titleCase(inv.status)+' · '+calls.length+' evidence queries · '+formatMs(inv.latencyMs)+' recorded workflow':state.running?'Investigation running…':'No report loaded';
 }
 function selectIncident(incidentId) {
   if (state.loading||state.running || !state.incidents.some(i=>i.id===incidentId)) return;
@@ -192,8 +200,8 @@ function renderIncidentRows() {
   $('incidentRows').innerHTML=rows.map(incident=>{
     const inv=state.loadedInvestigations.get(incident.id)?.detail;
     const selected=incident.id===state.selectedIncidentId;
-    return '<tr data-incident-id="'+escapeHtml(incident.id)+'"'+(selected?' class="selected"':'')+'><td><button class="row-select" type="button" aria-pressed="'+selected+'"'+((state.running||state.loading)?' disabled':'')+'>'+escapeHtml(incident.serviceName)+'</button><span class="metric-footnote">'+escapeHtml(incident.title)+'</span></td><td>'+statusPill(String(incident.severity??'unknown').toUpperCase(),true)+'</td><td>'+statusPill(incident.status)+'</td><td>'+escapeHtml(formatDate(incident.detectedAt))+'</td><td>'+statusPill(inv?.status??'Not loaded')+'</td><td>'+escapeHtml(percent(inv?.confidence))+'</td></tr>';
-  }).join('') || '<tr><td colspan="6">'+(state.loading?'Loading incidents…':'No incidents match the current filters.')+'</td></tr>';
+    return '<tr data-incident-id="'+escapeHtml(incident.id)+'"'+(selected?' class="selected"':'')+'><td><button class="row-select" type="button" aria-pressed="'+selected+'"'+((state.running||state.loading)?' disabled':'')+'>'+escapeHtml(incident.serviceName)+'</button><span class="metric-footnote">'+escapeHtml(incident.title)+'</span></td><td>'+statusPill(String(incident.severity??'unknown').toUpperCase(),true)+'</td><td>'+statusPill(incident.status)+'</td><td>'+escapeHtml(formatDate(incident.detectedAt))+'</td><td>'+statusPill(inv?.status??'Not loaded')+'</td></tr>';
+  }).join('') || '<tr><td colspan="5">'+(state.loading?'Loading incidents…':'No incidents match the current filters.')+'</td></tr>';
   document.querySelectorAll('[data-incident-id]').forEach(row=>row.addEventListener('click',()=>selectIncident(row.getAttribute('data-incident-id'))));
 }
 function evidenceNote() {
@@ -251,8 +259,8 @@ function renderEvidence() {
   const inv=selectedInvestigation(),report=selectedReport();
   if(!inv){$('evidencePanel').innerHTML=emptyState('No evidence loaded','Evidence appears after an investigation completes.');return;}
   const evidence=toArray(report?.evidence??inv.evidence), runbooks=toArray(report?.citedRunbooks??inv.citedRunbooks), calls=toArray(inv.toolCalls);
-  const row=(title, note, body)=>'<details><summary><span>'+escapeHtml(title)+'</span><span class="summary-note">'+escapeHtml(note)+'</span></summary><div class="details-body">'+body+'</div></details>';
-  $('evidencePanel').innerHTML=evidenceNote()+'<h3>Original tool outputs ('+calls.length+')</h3>'+(calls.map(call=>row(toolLabels[call.toolName]??call.toolName,call.status+' · '+formatMs(call.latencyMs),toolTable(call)+'<details><summary>Raw output (JSON)</summary><div class="details-body">'+monoJson(call.output)+'</div></details>')).join('')||'<p class="quiet">No tool outputs recorded.</p>')+
+  const row=(title, note, body, tool)=>'<details'+(tool?' data-tool="'+escapeHtml(tool)+'"':'')+'><summary><span>'+escapeHtml(title)+'</span><span class="summary-note">'+escapeHtml(note)+'</span></summary><div class="details-body">'+body+'</div></details>';
+  $('evidencePanel').innerHTML=evidenceNote()+'<h3>Original tool outputs ('+calls.length+')</h3>'+(calls.map(call=>row(toolLabels[call.toolName]??call.toolName,call.status+' · '+formatMs(call.latencyMs),toolTable(call)+'<details><summary>Raw output (JSON)</summary><div class="details-body">'+monoJson(call.output)+'</div></details>',call.toolName)).join('')||'<p class="quiet">No tool outputs recorded.</p>')+
     '<h3>Report citations ('+evidence.length+')</h3>'+(evidence.map(e=>row(titleCase(e.source)+': '+String(e.detail??'').slice(0,120)+(String(e.detail??'').length>120?'…':''),'Model citation','<p>'+escapeHtml(e.detail)+'</p>'+monoJson(e))).join('')||'<p class="quiet">No report citations recorded.</p>')+
     '<h3>Runbook citations ('+runbooks.length+')</h3>'+(runbooks.map(rb=>row(rb.title,rb.slug,'<p>'+escapeHtml(rb.quote)+'</p>'+monoJson(rb))).join('')||'<p class="quiet">No runbook citations recorded.</p>');
 }
@@ -276,7 +284,7 @@ $('refreshButton').addEventListener('click',loadDashboard);
 $('runInvestigationButton')?.addEventListener('click',runInvestigation);
 $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderIncidentRows();});
 $('severityFilter').addEventListener('change',e=>{state.severity=e.target.value;renderIncidentRows();});
-document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);if(target.hasAttribute('data-scroll')) {const panel=$(route);if(panel){const heading=panel.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}panel.scrollIntoView({block:'start'});}}}});
+document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);if(target.hasAttribute('data-scroll')) {const panel=$(route);if(panel){const heading=panel.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}if(target.hasAttribute('data-source-logs')){const logs=panel.querySelector('[data-tool="query_logs"]');if(logs){logs.open=true;logs.querySelector('summary')?.focus({preventScroll:true});logs.scrollIntoView({block:'start'});return;}}panel.scrollIntoView({block:'start'});}}}});
 window.addEventListener('hashchange',renderNavigation);
 window.addEventListener('popstate',()=>{renderNavigation();const linked=new URLSearchParams(location.search).get('investigationId');if(!recordedMode&&linked&&linked!==selectedInvestigation()?.id)loadDashboard();});
 renderNavigation();loadDashboard();
