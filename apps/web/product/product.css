@@ -67,9 +67,18 @@ a:hover {
   gap: 20px;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
   font: 700 31px/1 var(--display);
   letter-spacing: -0.025em;
   text-decoration: none;
+}
+.wordmark img {
+  width: 31px;
+  height: 31px;
+  flex: none;
 }
 nav {
   display: flex;
@@ -108,7 +117,7 @@ h1 {
 .hero-content > p:first-child {
   font-size: 18px;
   line-height: 1.5;
-  max-width: 39ch;
+  max-width: 45ch;
 }
 .actions {
   display: flex;
@@ -712,6 +721,14 @@ h2 {
   }
   .wordmark {
     font-size: 28px;
+    gap: 6px;
+  }
+  .wordmark img {
+    width: 27px;
+    height: 27px;
+  }
+  .header-inner {
+    gap: 10px;
   }
   h1 {
     font-size: 51px;

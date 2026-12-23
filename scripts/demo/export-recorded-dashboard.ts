@@ -39,23 +39,29 @@ async function main(): Promise<void> {
   const productJs = await readFile(
     new URL("../../apps/web/product/evidence-illustration.js", import.meta.url),
   );
-  // Pages may cache HTML and assets independently. Content-address both assets
+  const productMark = await readFile(new URL("../../apps/web/product/brand.svg", import.meta.url));
+  // Pages may cache HTML and assets independently. Content-address all assets
   // so a refreshed page cannot load its older, differently structured CSS/JS.
   const assetHash = (bytes: Buffer) =>
     createHash("sha256").update(bytes).digest("hex").slice(0, 12);
   const cssName = `product.${assetHash(productCss)}.css`;
   const jsName = `evidence.${assetHash(productJs)}.js`;
+  const markName = `brand.${assetHash(productMark)}.svg`;
+  if (productTemplate.split("__PRODUCT_MARK__").length !== 3)
+    throw new Error("Missing or duplicate product brand markers.");
   for (const token of ["__PRODUCT_CSS__", "__PRODUCT_JS__"]) {
     if (productTemplate.split(token).length !== 2)
       throw new Error("Missing or duplicate product asset marker: " + token);
   }
   const productHtml = productTemplate
     .replace("__PRODUCT_CSS__", cssName)
-    .replace("__PRODUCT_JS__", jsName);
+    .replace("__PRODUCT_JS__", jsName)
+    .replaceAll("__PRODUCT_MARK__", markName);
   await Promise.all([
     writeFile(join(out, "product", "index.html"), productHtml),
     writeFile(join(out, "product", cssName), productCss),
     writeFile(join(out, "product", jsName), productJs),
+    writeFile(join(out, "product", markName), productMark),
   ]);
   for (const name of fontAssets) {
     const bytes = readFontAsset(name);

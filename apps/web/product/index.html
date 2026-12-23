@@ -6,26 +6,26 @@
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
-      content="OpsPilot investigates service incidents using operational evidence, local AI and reviewable reports. Explore an actual recorded synthetic incident."
+      content="When software breaks, OpsPilot gathers clues across systems and uses local AI to suggest a likely cause and next checks that engineers can verify."
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
     />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="./__PRODUCT_MARK__" />
     <title>OpsPilot — Evidence-led incident investigation</title>
     <link rel="stylesheet" href="./__PRODUCT_CSS__" />
   </head>
   <body>
     <header class="header">
       <div class="container header-inner">
-        <a class="wordmark" href="./" aria-label="OpsPilot product overview">OpsPilot</a>
+        <a class="wordmark" href="./" aria-label="OpsPilot product overview"
+          ><img src="./__PRODUCT_MARK__" alt="" width="31" height="31" />OpsPilot</a
+        >
         <nav aria-label="Product navigation">
           <a href="#how-it-works" class="nav-overview">How it works</a>
-          <a href="https://github.com/SyedTashfin/OpsPilot"
-            >GitHub <span aria-hidden="true">↗</span></a
-          >
-          <a href="../" class="nav-demo">Open demo <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/SyedTashfin/OpsPilot">GitHub</a>
+          <a href="../" class="nav-demo">Open demo</a>
         </nav>
       </div>
     </header>
@@ -33,35 +33,37 @@
       <section class="hero" aria-labelledby="hero-title">
         <div>
           <h1 id="hero-title">
-            When a service slows,<br class="hero-break" />
-            see what changed.
+            Software breaks.<br class="hero-break" />
+            Know where to look.
           </h1>
         </div>
         <div class="hero-content">
           <p>
-            Investigate an incident across logs, metrics, deployments and runbooks. OpsPilot gathers
-            the evidence before local AI produces a report you can verify.
+            An update slows an online store’s recommendations. Engineers must search several systems
+            for clues. OpsPilot gathers logs, performance data, release history and troubleshooting
+            guides. Local AI suggests a likely cause and next checks, with evidence engineers can
+            verify before acting.
           </p>
           <div class="actions">
             <a class="button primary" href="../"
-              >Open interactive demo <span aria-hidden="true">→</span></a
+              >Try a sample investigation <span aria-hidden="true">→</span></a
             >
             <a class="text-link" href="https://github.com/SyedTashfin/OpsPilot#quick-start"
-              >Run locally <span aria-hidden="true">↗</span></a
+              >Run locally</a
             >
           </div>
           <p class="scope">
-            Open-source, local-first prototype. The hosted demo replays a recorded synthetic
-            incident; no live inference.
+            Open-source prototype. Explore a recorded example with fictional data; no signup or live
+            AI.
           </p>
         </div>
       </section>
       <section class="proof" aria-label="One recorded incident investigation">
         <div class="proof-context"><span>One recorded run</span><strong>23 Dec 2026</strong></div>
         <div class="proof-metric"><strong>4</strong><span>Evidence sources</span></div>
-        <div class="proof-metric"><strong>1</strong><span>Local model generation</span></div>
+        <div class="proof-metric"><strong>1</strong><span>Local AI analysis</span></div>
         <div class="proof-metric">
-          <strong>19.82 s</strong><span>Recorded workflow duration</span>
+          <strong>19.82 s</strong><span>Recorded investigation time</span>
         </div>
       </section>
       <figure class="product-proof" aria-labelledby="figure-title" data-evidence-illustration>
@@ -70,7 +72,10 @@
             <div>
               <p class="figure-context">Recorded workflow · Recommendation service</p>
               <h2 id="figure-title">Follow the evidence.</h2>
-              <p class="figure-instruction">Select a source to see what the model received.</p>
+              <p class="figure-instruction">
+                Tap a source to see the evidence, then open the sample investigation to review the
+                suggested cause.
+              </p>
             </div>
             <button type="button" class="replay-button" data-replay-flow hidden>
               <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -274,12 +279,12 @@
           </p>
           <div class="actions">
             <a class="button primary" href="../"
-              >Open interactive demo <span aria-hidden="true">→</span></a
+              >Try a sample investigation <span aria-hidden="true">→</span></a
             >
             <a
               class="text-link"
               href="https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot"
-              >Read the case study <span aria-hidden="true">↗</span></a
+              >Read the case study</a
             >
           </div>
         </div>

@@ -11,15 +11,17 @@ if (!output)
 const dir = resolve(output);
 const base = "/OpsPilot/";
 const productFiles = await readdir(join(dir, "product"));
-assert.equal(productFiles.length, 3);
+assert.equal(productFiles.length, 4);
 const cssName = productFiles.find((name) => /^product\.[a-f0-9]{12}\.css$/.test(name));
 const jsName = productFiles.find((name) => /^evidence\.[a-f0-9]{12}\.js$/.test(name));
-assert.ok(cssName && jsName);
+const markName = productFiles.find((name) => /^brand\.[a-f0-9]{12}\.svg$/.test(name));
+assert.ok(cssName && jsName && markName);
 const files = new Map([
   ["", ["index.html", "text/html"]],
   ["product/", ["product/index.html", "text/html"]],
   [`product/${cssName}`, [`product/${cssName}`, "text/css"]],
   [`product/${jsName}`, [`product/${jsName}`, "text/javascript"]],
+  [`product/${markName}`, [`product/${markName}`, "image/svg+xml"]],
   [
     "assets/fonts/barlow-condensed-600.woff2",
     ["assets/fonts/barlow-condensed-600.woff2", "font/woff2"],
@@ -60,9 +62,12 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 try {
   const html = await (await get(product)).text();
   const normalized = html.replace(/\s+/g, " ");
-  assert.match(html, /When a service slows,/);
-  assert.match(html, /Open-source, local-first prototype/);
-  assert.match(html, /recorded synthetic incident/);
+  assert.match(html, /Software breaks\./);
+  assert.match(normalized, /An update slows an online store’s recommendations/);
+  assert.match(normalized, /with evidence engineers can verify before acting/);
+  assert.match(normalized, /Try a sample investigation/);
+  assert.match(normalized, /Open-source prototype/);
+  assert.match(normalized, /recorded example with fictional data; no signup or live AI/);
   assert.match(html, /no live inference/);
   assert.equal(new URL("../", product).href, root.href);
   assert.match(html, /class="button primary" href="\.\.\/"/);
@@ -73,16 +78,19 @@ try {
   );
   assert.ok(html.includes(`href="./${cssName}"`));
   assert.ok(html.includes(`src="./${jsName}"`));
+  assert.ok(html.includes(`href="./${markName}"`));
+  assert.ok(html.includes(`src="./${markName}"`));
+  assert.equal([...html.matchAll(/<img\b/g)].length, 1);
   assert.equal([...html.matchAll(/<script\b/g)].length, 1);
   assert.match(html, /script-src 'self'/);
-  assert.doesNotMatch(
-    html,
-    /href="\.\/product\.css"|__PRODUCT_[A-Z]+__|<img\b|<picture\b|latency-chart/i,
-  );
+  assert.doesNotMatch(html, /href="\.\/product\.css"|__PRODUCT_[A-Z]+__|<picture\b|latency-chart/i);
   const css = Buffer.from(await (await get(new URL(cssName, product))).arrayBuffer());
   const js = Buffer.from(await (await get(new URL(jsName, product))).arrayBuffer());
   assert.equal(cssName, `product.${sha(css).slice(0, 12)}.css`);
   assert.equal(jsName, `evidence.${sha(js).slice(0, 12)}.js`);
+  const mark = Buffer.from(await (await get(new URL(markName, product))).arrayBuffer());
+  assert.equal(markName, `brand.${sha(mark).slice(0, 12)}.svg`);
+  assert.doesNotMatch(mark.toString("utf8"), /<script\b|<image\b|<foreignObject\b|\bhref=/i);
   assert.doesNotMatch(js.toString("utf8"), /\bfetch\s*\(|XMLHttpRequest|new WebSocket/);
   for (const match of css.toString("utf8").matchAll(/url\("([^"]+)"\)/g)) {
     const font = await get(new URL(match[1], product));
@@ -127,12 +135,12 @@ try {
   assert.equal(fixture.provenance.recordedDateUtc, "2026-12-23");
   assert.equal((fixture.provenance.workflowDurationMs / 1000).toFixed(2), "19.82");
   assert.match(html, /<strong>4<\/strong><span>Evidence sources<\/span>/);
-  assert.match(html, /<strong>1<\/strong><span>Local model generation<\/span>/);
-  assert.match(html, /<strong>19\.82 s<\/strong><span>Recorded workflow duration<\/span>/);
+  assert.match(html, /<strong>1<\/strong><span>Local AI analysis<\/span>/);
+  assert.match(html, /<strong>19\.82 s<\/strong><span>Recorded investigation time<\/span>/);
   assert.equal((await fetch(new URL("product.css", product))).status, 404);
   const rootHtml = await (await get(root)).text();
   assert.match(rootHtml, /Incident investigation/i);
-  assert.doesNotMatch(rootHtml, /When a service slows,/);
+  assert.doesNotMatch(rootHtml, /Software breaks\./);
   const bytes = Buffer.from(await (await get(new URL("investigation.json", root))).arrayBuffer());
   assert.equal(sha(bytes), "8eed76c9cf6f33aafe3083cae2dc471a8287f4f7c6cb50602f5b7bc3ab4a142d");
   console.log(
