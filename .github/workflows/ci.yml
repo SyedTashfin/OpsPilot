@@ -60,18 +60,18 @@ jobs:
         env:
           POSTGRES_USER: opspilot
           POSTGRES_PASSWORD: opspilot
-          POSTGRES_DB: opspilot
+          POSTGRES_DB: opspilot_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U opspilot -d opspilot"
+          --health-cmd "pg_isready -U opspilot -d opspilot_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
       OPSPILOT_RUN_DB_TESTS: "true"
-      OPSPILOT_TEST_DATABASE_URL: postgres://opspilot:opspilot@localhost:5432/opspilot
+      OPSPILOT_TEST_DATABASE_URL: postgres://opspilot:opspilot@localhost:5432/opspilot_test
 
     steps:
       - uses: actions/checkout@v7

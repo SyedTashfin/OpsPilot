@@ -102,6 +102,10 @@ Langfuse tracing was disabled for this particular run; the dashboard still expos
 - [Earlier 23 December recording](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.mp4) and [screenshots](docs/assets/screenshots/dashboard-2026-12-23/) show the previous interface with the same genuine saved investigation.
 - [4 December recording](docs/assets/demo/opspilot-recorded-demo.mp4), [interactive replay](docs/assets/demo/opspilot-recorded-replay.html), and [earlier dashboard screenshots](docs/assets/screenshots/issue-010-dashboard/) document the previous interface and a separate run.
 
+## Review investigations via local MCP
+
+Use the [read-only evidence reviewer](docs/evidence-reviewer.md) to independently inspect a completed investigation from an MCP client. It exposes the saved report, exact source references and deterministic citation checks. The recorded example flags a temporal claim that cites an aggregate-only p95 metric; there are no new model calls, database access or remediation tools.
+
 ## Read-only public demo build
 
 The same incident workspace can be exported as a static site. It loads the immutable 23 December synthetic investigation, supports incident filters, report, evidence tables/raw records, timeline navigation and record download, and explicitly disables live inference and remediation. The public build never calls the local API, database or model. The real local application retains its existing API-backed run controls.

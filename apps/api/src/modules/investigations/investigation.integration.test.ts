@@ -1,3 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import Fastify from "fastify";
+import { registerInvestigationRoutes } from "../../routes/investigations.routes.js";
 import type pg from "pg";
 import type { LLMChatRequest, LLMChatResponse, LLMClient, LLMProviderHealth } from "@opspilot/llm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -98,7 +105,7 @@ async function seedScenario(pool: pg.Pool): Promise<string> {
 
   await pool.query(
     `INSERT INTO log_entries (service_id, deployment_id, timestamp, level, message, attributes)
-     VALUES ($1, $2, '2026-06-26T09:50:00.000Z', 'error', 'feature_store_timeout after 750ms; retry_count=3', '{"feature_store_timeout_ms":750,"retry_count":3}'::jsonb);`,
+     VALUES ($1, $2, '2026-06-26T09:50:00.000Z', 'error', 'feature_store_timeout after 750ms; retry_count=3', '{"feature_store_timeout_ms":750,"retry_count":3,"private_test_marker":"must-not-leak"}'::jsonb);`,
     [serviceId, deploymentId],
   );
 
@@ -129,10 +136,13 @@ describeWithDatabase("InvestigationWorkflow database integration", () => {
   let pool: pg.Pool;
 
   beforeAll(async () => {
-    const connectionString =
-      process.env.OPSPILOT_TEST_DATABASE_URL ??
-      process.env.DATABASE_URL ??
-      "postgres://opspilot:opspilot@localhost:5432/opspilot";
+    const connectionString = process.env.OPSPILOT_TEST_DATABASE_URL;
+    // This integration suite resets the schema; never fall back to the app database.
+    if (!connectionString || new URL(connectionString).pathname !== "/opspilot_test") {
+      throw new Error(
+        "Set OPSPILOT_TEST_DATABASE_URL to a fresh disposable opspilot_test database.",
+      );
+    }
     pool = createPool({ connectionString });
     await resetDatabase(pool);
     await runMigrations(pool);
@@ -235,5 +245,35 @@ describeWithDatabase("InvestigationWorkflow database integration", () => {
         supportingToolCalls as readonly { readonly toolName?: string; readonly status?: string }[]
       ).some((toolCall) => toolCall.toolName === "query_logs" && toolCall.status === "success"),
     ).toBe(true);
+
+    // Exercise the existing Fastify read endpoint, then pass its exact serialized
+    // response to a separate official MCP client/server process. No API runtime dependency.
+    const app = Fastify();
+    registerInvestigationRoutes(app, workflow, repository);
+    const directory = mkdtempSync(join(tmpdir(), "opspilot-api-review-test-"));
+    try {
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/investigations/${result.investigationId}`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.payload).toContain("Build structured investigation prompt");
+      expect(response.payload).toContain("private_test_marker");
+      const file = join(directory, "detail.json");
+      writeFileSync(file, response.payload, { mode: 0o600 });
+      const verifier = fileURLToPath(
+        new URL("../../../../evidence-reviewer/dist/verify-api-export.js", import.meta.url),
+      );
+      const output = execFileSync(process.execPath, [verifier, file, result.investigationId], {
+        encoding: "utf8",
+        timeout: 15_000,
+      });
+      expect(output).toContain("MCP API export: persisted synthetic detail, deterministic LLM");
+      console.log(output.trim());
+      expect(llm.requests).toHaveLength(1);
+    } finally {
+      await app.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
   }, 60_000);
 });
