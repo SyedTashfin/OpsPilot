@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.617
+Recommendations slow down after a release. Why?
+
+00:00:03.617 --> 00:00:08.033
+Inspect the logs: repeated feature-store timeouts.
+
+00:00:08.033 --> 00:00:11.531
+p95: 420 to 2,130 ms is a range, not a trend.
+
+00:00:11.531 --> 00:00:14.364
+Deployment evidence: feature-store timeout tuning.
+
+00:00:14.364 --> 00:00:17.200
+A matching runbook guides the next checks.
+
+00:00:17.200 --> 00:00:20.961
+Four evidence queries. One report in 19.82 s.
+
+00:00:20.961 --> 00:00:24.530
+Review the model’s hypothesis. 95% is self-rated.
+
+00:00:24.530 --> 00:00:27.448
+The model confuses a min–max range with a rise.
+
+00:00:27.448 --> 00:00:31.160
+Next: inspect timeout settings. No remediation executed.
+

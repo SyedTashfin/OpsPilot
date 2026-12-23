@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.617
+Les recommandations ralentissent après une mise à jour. Pourquoi ?
+
+00:00:03.617 --> 00:00:08.033
+Examiner les journaux : délais du feature store dépassés à répétition.
+
+00:00:08.033 --> 00:00:11.531
+p95 : 420 à 2 130 ms est une plage, pas une tendance.
+
+00:00:11.531 --> 00:00:14.364
+Déploiement : réglage des délais d’attente du feature store.
+
+00:00:14.364 --> 00:00:17.200
+Le runbook retrouvé guide les prochaines vérifications.
+
+00:00:17.200 --> 00:00:20.961
+Quatre requêtes de collecte. Un rapport en 19,82 s.
+
+00:00:20.961 --> 00:00:24.530
+Examiner l’hypothèse du modèle. 95 % est une estimation.
+
+00:00:24.530 --> 00:00:27.448
+Le modèle confond une plage min–max avec une hausse.
+
+00:00:27.448 --> 00:00:31.160
+Ensuite : examiner les paramètres de délai. Aucune correction exécutée.
+

@@ -6,15 +6,15 @@ OpsPilot is a local-first AI operations copilot that investigates a synthetic pr
 
 The project is intentionally narrow and production-shaped. It is built to demonstrate AI engineering, observability, deterministic workflow design, provider abstraction, and release-quality local infrastructure without pretending to be a full enterprise incident platform.
 
-**Interactive recorded demo:** [Open the actual incident workspace](https://syedtashfin.github.io/OpsPilot/) · Explore the saved synthetic run, incident filters, report, evidence, and timeline. Read-only; no live inference.
+**Interactive recorded demo:** [Open the actual incident workspace](https://syedtashfin.github.io/OpsPilot/) · Explore 12 sampled log latencies on a proportional UTC time axis, then inspect the source records, report and execution timeline. Read-only; no live inference.
 
-**Recorded app walkthrough (38 seconds):** [watch the actual incident workspace](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.mp4) · [English captions](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.en.vtt) · [French captions](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.fr.vtt) · [transcript](docs/assets/demo/opspilot-app-walkthrough-2026-12-23-transcript.md) · [poster](docs/assets/demo/opspilot-app-walkthrough-2026-12-23-poster.jpg). Captured from the redesigned app viewing the genuine saved local investigation on 23 December. No new model call during recording; no production traffic or remediation.
+**Recorded app walkthrough (31 seconds):** [watch the current incident notebook](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.mp4) · [English captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.en.vtt) · [French captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.fr.vtt) · [transcript](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-transcript.md) · [poster](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-poster.jpg). Captured from the actual current read-only app viewing the original saved local investigation on 23 December. No new model call during recording; no production traffic or remediation.
 
 **Case study:** [OpsPilot — Local-First AI Operations Copilot](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot).
 
-**Recorded run, 23 December 2026:** [original synthetic tool outputs and persisted report](docs/assets/demo/opspilot-recorded-run-2026-12-23.json), from one genuine local `qwen2.5:3b-instruct` generation with PostgreSQL/pgvector and local embeddings. The workflow completed in 19.82 s. The reported confidence is a model estimate, not calibrated; the model also described metric minimum and maximum as a temporal increase, which the aggregated evidence does not establish. [Historical 4 December recording](docs/assets/demo/opspilot-recorded-demo.mp4) and its [interactive replay](docs/assets/demo/opspilot-recorded-replay.html) document a separate run and previous interface.
+**Recorded run, 23 December 2026:** [original synthetic tool outputs and persisted report](docs/assets/demo/opspilot-recorded-run-2026-12-23.json), from one genuine local `qwen2.5:3b-instruct` generation with PostgreSQL/pgvector and local embeddings. The workflow completed in 19.82 s. The reported confidence is a model estimate, not calibrated; the model also described metric minimum and maximum as a temporal increase, which the aggregated evidence does not establish.
 
-![OpsPilot incident workspace — recorded synthetic local run, 23 December](docs/assets/screenshots/dashboard-2026-12-23/overview.png)
+![OpsPilot incident workspace — recorded synthetic local run, 23 December](docs/assets/screenshots/dashboard-notebook-2026-12-23/overview.png)
 
 ## Why this exists
 
@@ -83,17 +83,22 @@ See [`docs/architecture/README.md`](docs/architecture/README.md) for the complet
 
 ## Screenshots
 
-Actual dashboard captured against the persisted 23 December local investigation. No API responses were mocked for these screenshots.
+Actual publicly hosted recorded workspace, captured from the verified GitHub Pages build. The plotted dots are the saved individual log latencies, not p95 or continuous traffic. The report and evidence show the original 23 December local investigation; no new model calls were made.
 
-| Overview                                                               | Investigation report                                                      |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| ![Overview](docs/assets/screenshots/dashboard-2026-12-23/overview.png) | ![Report](docs/assets/screenshots/dashboard-2026-12-23/investigation.png) |
+| Overview                                                                        | Investigation report                                                               |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ![Overview](docs/assets/screenshots/dashboard-notebook-2026-12-23/overview.png) | ![Report](docs/assets/screenshots/dashboard-notebook-2026-12-23/investigation.png) |
 
-| Tool timeline                                                          | Evidence                                                               |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Timeline](docs/assets/screenshots/dashboard-2026-12-23/timeline.png) | ![Evidence](docs/assets/screenshots/dashboard-2026-12-23/evidence.png) |
+| Tool timeline                                                                   | Evidence                                                                        |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Timeline](docs/assets/screenshots/dashboard-notebook-2026-12-23/timeline.png) | ![Evidence](docs/assets/screenshots/dashboard-notebook-2026-12-23/evidence.png) |
 
-Langfuse tracing was disabled for this particular run; the dashboard still exposes a trace link when one is recorded. [Earlier dashboard screenshots](docs/assets/screenshots/issue-010-dashboard/) document the previous interface, not the current workspace.
+Langfuse tracing was disabled for this particular run; the dashboard still exposes a trace link when one is recorded. See [historical interface captures](#historical-captures) for earlier versions.
+
+## Historical captures
+
+- [Earlier 23 December recording](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.mp4) and [screenshots](docs/assets/screenshots/dashboard-2026-12-23/) show the previous interface with the same genuine saved investigation.
+- [4 December recording](docs/assets/demo/opspilot-recorded-demo.mp4), [interactive replay](docs/assets/demo/opspilot-recorded-replay.html), and [earlier dashboard screenshots](docs/assets/screenshots/issue-010-dashboard/) document the previous interface and a separate run.
 
 ## Read-only public demo build
 
