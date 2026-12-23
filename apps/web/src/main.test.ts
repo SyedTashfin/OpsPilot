@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { createDashboardHtml, resolveDashboardConfig } from "./dashboard.js";
@@ -67,6 +68,28 @@ describe("@opspilot/web", () => {
     expect(html).toContain("\\u003c/script>\\u003cimg");
     // The browser receives a valid ordinary script, not a second injected element.
     expect(() => new Script(clientScript)).not.toThrow();
+  });
+
+  it("renders a fail-closed recorded demo with relative assets and no live Run control", () => {
+    const html = createDashboardHtml({ mode: "recorded" });
+    const inline = html.match(/<script>(.*?)<\/script>/)?.[1];
+    expect(inline).toBeTruthy();
+    const hash = createHash("sha256")
+      .update(inline ?? "")
+      .digest("base64");
+    expect(html).toContain(`'sha256-${hash}'`);
+    expect(html).toContain("connect-src 'self'");
+    expect(html).toContain('data-mode="recorded"');
+    expect(html).toContain('href="./assets/styles.css"');
+    expect(html).toContain('src="./assets/app.js"');
+    expect(html).toContain('href="./investigation.json" download');
+    expect(html).toContain("Recorded demo · synthetic data");
+    expect(html).toContain("Run locally");
+    expect(html).not.toContain('id="runInvestigationButton"');
+    expect(html).not.toContain("http://localhost");
+    const local = createDashboardHtml();
+    expect(local).toContain('id="runInvestigationButton"');
+    expect(local).not.toContain('id="localRunLink"');
   });
 
   it("serves static dashboard assets with key UI hooks", () => {

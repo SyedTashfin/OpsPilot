@@ -93,6 +93,18 @@ Actual dashboard captured against the persisted 23 December local investigation.
 
 Langfuse tracing was disabled for this particular run; the dashboard still exposes a trace link when one is recorded. [Earlier dashboard screenshots](docs/assets/screenshots/issue-010-dashboard/) document the previous interface, not the current workspace.
 
+## Read-only public demo build
+
+The same incident workspace can be exported as a static site. It loads the immutable 23 December synthetic investigation, supports incident filters, report, evidence tables/raw records, timeline navigation and record download, and explicitly disables live inference and remediation. The public build never calls the local API, database or model. The real local application retains its existing API-backed run controls.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm demo:export /tmp/opspilot-public-demo
+python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/opspilot-public-demo
+```
+
+Open `http://127.0.0.1:8080/`. Export requires an empty output directory and checks the recorded fixture's SHA-256. All runtime assets are relative, so the same output works under a nested path such as `/OpsPilot/`. A restrictive content security policy limits the demo to its own origin. To run new investigations rather than inspect the saved run, follow the local quick start below. For an optional browser regression against the static export, install Playwright + Chromium separately and run `node scripts/dev/verify-recorded-dashboard.mjs /tmp/opspilot-public-demo` (or set `PLAYWRIGHT_MODULE_PATH` to an existing local package). It tests the actual exported app at `/OpsPilot/` and `/demos/opspilot/`, fails on any external request, checks the exact download hash, and checks all six tabs at three widths.
+
 ## Quick start
 
 Prerequisites:

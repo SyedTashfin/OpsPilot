@@ -1,6 +1,9 @@
 export const clientScript = String.raw`
 const config = window.__OPSPILOT_CONFIG__ ?? { apiBaseUrl: 'http://localhost:4000', langfuseBaseUrl: 'http://localhost:3001' };
+const recordedMode=config.mode==='recorded'||document.body.dataset.mode==='recorded';
+let recordedPromise=null;
 const state = {
+  recordedFixture: null,
   incidents: [], selectedIncidentId: null, currentInvestigation: null, report: null,
   loadedInvestigations: new Map(), apiHealth: null, llmStatus: null,
   search: '', severity: 'all', loading: false, running: false,
@@ -21,7 +24,44 @@ const selectedReport = () => selectedInvestigation() ? state.report : null;
 const emptyState = (title, hint) => '<div class="empty-state"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(hint) + '</div>';
 const toArray = (v) => Array.isArray(v) ? v : [];
 
+// The public build accepts exactly one same-origin recorded-data file. It has no
+// live API, permits GET-only calls, and rejects anything outside the read model.
+async function getRecordedFixture() {
+  if (!recordedPromise) recordedPromise=(async()=>{
+    const response=await fetch('./investigation.json',{method:'GET',credentials:'omit',cache:'no-cache'});
+    if (!response.ok) throw new Error('Recorded investigation could not be loaded.');
+    const fixture=await response.json();
+    if (fixture?.schemaVersion!==1 || fixture.incident?.metadata?.synthetic!==true ||
+      !fixture.investigation?.id || fixture.investigation.incidentId!==fixture.incident.id ||
+      fixture.report?.investigationId!==fixture.investigation.id || fixture.report.incidentId!==fixture.incident.id ||
+      fixture.investigation.status!=='completed' || fixture.report.status!=='completed' || !Array.isArray(fixture.toolCalls)) {
+      throw new Error('Recorded investigation fixture is invalid.');
+    }
+    state.recordedFixture=fixture;
+    return fixture;
+  })();
+  return recordedPromise;
+}
+async function readRecorded(path, options) {
+  if ((options?.method??'GET').toUpperCase()!=='GET') throw new Error('The public recorded demo is read-only.');
+  const fixture=await getRecordedFixture();
+  const saved=fixture.investigation, report=fixture.report;
+  const base='/api/investigations/'+encodeURIComponent(saved.id);
+  if (path==='/api/health') return {mode:'recorded'};
+  if (path==='/api/llm/status') return {provider:saved.provider,model:saved.model,mode:'recorded'};
+  if (path==='/api/incidents') return {items:[fixture.incident]};
+  if (path===base+'/report') return report;
+  if (path===base) {
+    // The exported evidence retains the validated report fields, not the prompt
+    // or an independent generation timestamp. Never invent those missing data.
+    const final={};
+    for (const key of ['summary','probableRootCause','confidence','evidence','citedRunbooks','recommendedNextDiagnostics']) final[key]=report[key];
+    return {...saved,...report,toolCalls:fixture.toolCalls,steps:[{stepType:'final',content:JSON.stringify(final)}]};
+  }
+  throw new Error('This record does not exist in the public demo.');
+}
 async function api(path, options) {
+  if (recordedMode) return readRecorded(path,options);
   const response = await fetch(config.apiBaseUrl.replace(/\/$/, '') + path, { headers:{'content-type':'application/json'}, ...options });
   if (!response.ok) throw new Error(path + ' failed: ' + response.status);
   return response.json();
@@ -49,7 +89,7 @@ async function loadInvestigation(investigationId) {
 }
 async function loadDashboard() {
   if (state.loading || state.running) return;
-  clearAlert(); state.loading=true; renderAll();
+  clearAlert(); state.loading=true; if(recordedMode) recordedPromise=null; renderAll();
   try {
     const [health,llm,incidentsResponse] = await Promise.all([
       api('/api/health').catch(e=>({error:e.message})),
@@ -62,12 +102,17 @@ async function loadDashboard() {
     const cached=state.loadedInvestigations.get(state.selectedIncidentId);
     state.currentInvestigation=cached?.detail ?? null; state.report=cached?.report ?? null;
     const linkedId=new URLSearchParams(location.search).get('investigationId');
-    if (linkedId) await loadInvestigation(linkedId);
+    if(recordedMode) {
+      const fixture=await getRecordedFixture();
+      await loadInvestigation(fixture.investigation.id);
+      if(linkedId) updateUrl(currentRoute(),true);
+    } else if (linkedId) await loadInvestigation(linkedId);
   } catch(error) {
     showAlert(error instanceof Error ? error.message : 'Failed to load dashboard.', 'error');
   } finally { state.loading=false; renderAll(); }
 }
 async function runInvestigation() {
+  if (recordedMode) return;
   if (state.running || state.loading) return;
   if (!state.selectedIncidentId) { showAlert('No incident is available to investigate. Seed telemetry first.'); return; }
   state.running=true; clearAlert(); renderAll();
@@ -93,6 +138,12 @@ function statusItem(label,value,wide=false) {
   return '<div class="status-item' +(wide?' wide':'')+'"><span class="status-dot '+statusTone(value)+'" aria-hidden="true"></span><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></div>';
 }
 function renderStatus() {
+  if(recordedMode) {
+    const inv=selectedInvestigation();
+    $('systemStatus').innerHTML=statusItem('Data',inv?'Recorded':'Not loaded')+statusItem('Mode','Read-only')+statusItem('Live inference','Off',true)+statusItem('Trace','Not recorded',true)+
+      '<div class="status-item wide"><span>Recorded model</span><strong>'+escapeHtml(inv?(inv.provider+' / '+inv.model):'—')+'</strong></div>';
+    return;
+  }
   const health=state.apiHealth ?? {}, llm=state.llmStatus ?? {};
   const apiStatus=health.error?'unavailable':health.status??'unknown';
   const dbStatus=health.services?.database ?? health.database ?? health.db ?? (health.error?'unavailable':'unknown');
@@ -110,15 +161,14 @@ function renderContext() {
   $('incidentBreadcrumb').textContent=incident?.serviceName??'No incident selected';
   $('incidentService').textContent=incident?titleCase(incident.serviceName):state.loading?'Loading incidents…':'Incident workspace';
   $('overview-title').textContent=incident?.title??(state.loading?'':'No incidents detected');
-  $('heroReason').textContent=incident?.detectionReason??(state.loading?'':'Seed synthetic telemetry to start an investigation.');
+  $('heroReason').textContent=incident?.detectionReason??(state.loading?'':recordedMode?'The saved investigation is unavailable.':'Seed synthetic telemetry to start an investigation.');
   $('incidentMeta').innerHTML=incident?statusPill(String(incident.severity??'unknown').toUpperCase(),true)+statusPill(incident.status)+'<span>Detected '+escapeHtml(formatDate(incident.detectedAt))+'</span>':'';
   const run=$('runInvestigationButton'),refresh=$('refreshButton');
-  run.disabled=state.running||state.loading||!incident;
-  run.innerHTML=state.running?'Running…':'<span aria-hidden="true">▶</span> Run investigation';
-  refresh.disabled=state.running||state.loading; refresh.textContent=state.loading?'Refreshing…':'Refresh';
-  $('actionNote').textContent=state.running?'Waiting for the API to return. Progress is not streamed.':inv?'Run again to request a new investigation.':'Four evidence queries, then one model call.';
+  if(run){run.disabled=state.running||state.loading||!incident;run.innerHTML=state.running?'Running…':'<span aria-hidden="true">▶</span> Run investigation';}
+  refresh.disabled=state.running||state.loading; refresh.textContent=state.loading?'Loading…':recordedMode?'Reload record':'Refresh';
+  $('actionNote').textContent=recordedMode?'New investigations run only in a local installation.':state.running?'Waiting for the API to return. Progress is not streamed.':inv?'Run again to request a new investigation.':'Four evidence queries, then one model call.';
   const calls=toArray(inv?.toolCalls);
-  $('metricGrid').innerHTML=metricBlock('Investigation',state.running?'Running':titleCase(inv?.status??'Not started'),inv?'Latest loaded result':'No report loaded')+
+  $('metricGrid').innerHTML=metricBlock('Investigation',state.running?'Running':titleCase(inv?.status??'Not started'),inv?(recordedMode?'Saved 23 Dec 2026':'Latest loaded result'):'No report loaded')+
     metricBlock('Evidence queries',inv?String(calls.length):'—',inv?'Recorded tool calls':'Expected: logs, metrics, deployments, runbooks')+
     metricBlock('Model estimate',percent(inv?.confidence),'Not calibrated')+
     metricBlock('Workflow duration',formatMs(inv?.latencyMs),'Recorded total runtime');
@@ -140,33 +190,37 @@ function renderIncidentRows() {
   }).join('') || '<tr><td colspan="6">'+(state.loading?'Loading incidents…':'No incidents match the current filters.')+'</td></tr>';
   document.querySelectorAll('[data-incident-id]').forEach(row=>row.addEventListener('click',()=>selectIncident(row.getAttribute('data-incident-id'))));
 }
+function evidenceNote() {
+  const note=recordedMode?state.recordedFixture?.validationNotes?.modelClaimCaveat:null;
+  return note?'<aside class="review-note"><strong>Evidence check</strong><p>'+escapeHtml(note)+'</p></aside>':'';
+}
 function renderOverview() {
   const inv=selectedInvestigation(), report=selectedReport();
-  if (!inv) { $('overviewResult').innerHTML=emptyState(state.running?'Investigation requested':'No report loaded', state.running?'The API will return the persisted report when complete.':'Select a detected incident and run an investigation.'); return; }
-  $('overviewResult').innerHTML='<div class="overview-result"><div class="result-copy"><span class="metric-label">Probable root cause</span><p class="root-cause">'+escapeHtml(report?.probableRootCause??inv.probableRootCause??'No cause recorded.')+'</p><p>'+escapeHtml(report?.summary??inv.summary??'')+'</p><div class="inline-links"><a href="#investigation" data-go="investigation">Open report →</a><a href="#evidence" data-go="evidence">Inspect evidence →</a></div></div><div class="result-side"><span class="metric-label">Suggested next diagnostic</span><strong>'+escapeHtml((toArray(report?.recommendedNextDiagnostics??inv.recommendedNextDiagnostics)[0])??'No recommendation recorded')+'</strong><p>Review the proposed diagnostic before taking action.</p></div></div>';
+  if (!inv) { $('overviewResult').innerHTML=emptyState(state.running?'Investigation requested':'No report loaded', recordedMode?'Reload the recorded data to try again.':state.running?'The API will return the persisted report when complete.':'Select a detected incident and run an investigation.'); return; }
+  $('overviewResult').innerHTML='<div class="overview-result"><div class="result-copy"><span class="metric-label">Probable root cause</span><p class="root-cause">'+escapeHtml(report?.probableRootCause??inv.probableRootCause??'No cause recorded.')+'</p><p>'+escapeHtml(report?.summary??inv.summary??'')+'</p><div class="inline-links"><a href="#investigation" data-go="investigation">Open report →</a><a href="#evidence" data-go="evidence">Inspect evidence →</a></div></div><div class="result-side"><span class="metric-label">Suggested next diagnostic</span><strong>'+escapeHtml((toArray(report?.recommendedNextDiagnostics??inv.recommendedNextDiagnostics)[0])??'No recommendation recorded')+'</strong><p>Review the proposed diagnostic before taking action.</p></div></div>'+evidenceNote();
 }
 function parseContent(content) { try { return JSON.parse(content); } catch { return content; } }
 function renderInvestigation() {
   const inv=selectedInvestigation(), report=selectedReport();
   $('investigationStatusBadge').outerHTML='<span id="investigationStatusBadge" class="badge '+statusTone(inv?.status)+'">'+escapeHtml(inv?.status??'No investigation loaded')+'</span>';
-  if (!inv) { $('investigationDetail').innerHTML=emptyState('No report loaded',state.running?'Waiting for the API to return.':'Run an investigation for the selected incident.'); return; }
+  if (!inv) { $('investigationDetail').innerHTML=emptyState('No report loaded',recordedMode?'Reload the recorded data to try again.':state.running?'Waiting for the API to return.':'Run an investigation for the selected incident.'); return; }
   const steps=toArray(inv.steps), promptStep=steps.find(s=>s.stepType==='prompt'), finalStep=steps.find(s=>s.stepType==='final');
   const diagnostics=toArray(report?.recommendedNextDiagnostics??inv.recommendedNextDiagnostics);
   const cited=toArray(report?.evidence??inv.evidence);
   $('investigationDetail').innerHTML='<div class="report-layout"><div class="report-body">'+
     '<div class="report-item"><h3>Probable root cause</h3><p class="root-cause">'+escapeHtml(report?.probableRootCause??inv.probableRootCause??'No cause recorded.')+'</p></div>'+
     '<div class="report-item"><h3>Model-reported summary</h3><p>'+escapeHtml(report?.summary??inv.summary??'No summary recorded.')+'</p></div>'+
-    '<div class="report-item"><h3>Suggested next diagnostics</h3>'+(diagnostics.length?'<ol class="diagnostics">'+diagnostics.map(d=>'<li>'+escapeHtml(d)+'</li>').join('')+'</ol>':'<p class="quiet">No recommendations recorded.</p>')+'<p class="quiet" style="margin-top:9px">These are suggestions, not executed remediation.</p></div>'+
+    '<div class="report-item"><h3>Suggested next diagnostics</h3>'+(diagnostics.length?'<ol class="diagnostics">'+diagnostics.map(d=>'<li>'+escapeHtml(d)+'</li>').join('')+'</ol>':'<p class="quiet">No recommendations recorded.</p>')+'<p class="quiet diagnostic-disclaimer">These are suggestions, not executed remediation.</p></div>'+
     '<div class="inline-links"><a href="#evidence" data-go="evidence">Inspect '+cited.length+' report citation'+(cited.length===1?'':'s')+' and tool outputs →</a><a href="#timeline" data-go="timeline">Review execution →</a></div></div>'+
     '<aside class="report-aside"><h3>Model estimate</h3><p class="estimate">'+escapeHtml(percent(inv.confidence))+'</p><p class="quiet">Self-reported; not calibrated or independently verified.</p><dl>'+[
       ['Provider',inv.provider],['Model',inv.model],['Started',formatDate(inv.startedAt)],['Completed',formatDate(inv.completedAt)],['Duration',formatMs(inv.latencyMs)],['Prompt version',inv.promptVersion]
-    ].map(([label,value])=>'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value??'—')+'</dd>').join('')+'</dl></aside></div>'+
-    '<details class="technical-context"><summary><span>Technical context</span><span class="summary-note">Prompt and recorded JSON</span></summary><div class="details-body">'+(finalStep?'<h3>Recorded result</h3>'+monoJson(parseContent(finalStep.content)):'')+(promptStep?'<h3>Recorded prompt</h3><pre tabindex="0">'+escapeHtml(promptStep.content)+'</pre>':'')+(!(finalStep||promptStep)?'<p>No technical steps recorded.</p>':'')+'</div></details>';
+    ].map(([label,value])=>'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value??'—')+'</dd>').join('')+'</dl></aside></div>'+evidenceNote()+
+    '<details class="technical-context"><summary><span>Technical context</span><span class="summary-note">'+(recordedMode?'Recorded JSON; raw prompt omitted':'Prompt and recorded JSON')+'</span></summary><div class="details-body">'+(finalStep?'<h3>Recorded result</h3>'+monoJson(parseContent(finalStep.content)):'')+(promptStep?'<h3>Recorded prompt</h3><pre tabindex="0">'+escapeHtml(promptStep.content)+'</pre>':'')+(!(finalStep||promptStep)?'<p>No technical steps recorded.</p>':'')+'</div></details>';
 }
 function renderTimeline() {
   const inv=selectedInvestigation(), calls=toArray(inv?.toolCalls), finalStep=toArray(inv?.steps).find(s=>s.stepType==='final');
   const items=calls.map(call=>({title:toolLabels[call.toolName]??call.toolName,sub:call.toolName,status:call.status,duration:formatMs(call.latencyMs),createdAt:call.createdAt}));
-  if (finalStep) items.push({title:'Model output',sub:inv.provider+' / '+inv.model,status:inv.status,duration:'—',createdAt:finalStep.createdAt});
+  if (finalStep) items.push({title:recordedMode?'Model output (recorded)':'Model output',sub:inv.provider+' / '+inv.model,status:inv.status,duration:'—',createdAt:finalStep.createdAt});
   if (inv?.completedAt || inv?.status==='completed') items.push({title:'Final report',sub:'Persisted result',status:inv.status,duration:'—',createdAt:inv.completedAt});
   $('timelineList').innerHTML=items.length?'<div class="timeline-item timeline-head"><span>#</span><span>Step</span><span>Recorded at</span><span>Tool duration</span><span>Status</span></div>'+items.map((item,i)=>'<div class="timeline-item"><div class="timeline-index">'+String(i+1).padStart(2,'0')+'</div><div><p class="timeline-title">'+escapeHtml(item.title)+'</p><div class="timeline-meta">'+escapeHtml(item.sub??'')+'</div></div><div class="timeline-meta timeline-time">'+escapeHtml(formatDate(item.createdAt))+'</div><div class="timeline-meta timeline-duration">'+escapeHtml(item.duration)+'</div>'+statusPill(item.status)+'</div>').join(''):emptyState('No timeline loaded','Recorded steps appear after an investigation.');
 }
@@ -192,7 +246,7 @@ function renderEvidence() {
   if(!inv){$('evidencePanel').innerHTML=emptyState('No evidence loaded','Evidence appears after an investigation completes.');return;}
   const evidence=toArray(report?.evidence??inv.evidence), runbooks=toArray(report?.citedRunbooks??inv.citedRunbooks), calls=toArray(inv.toolCalls);
   const row=(title, note, body)=>'<details><summary><span>'+escapeHtml(title)+'</span><span class="summary-note">'+escapeHtml(note)+'</span></summary><div class="details-body">'+body+'</div></details>';
-  $('evidencePanel').innerHTML='<h3>Original tool outputs ('+calls.length+')</h3>'+(calls.map(call=>row(toolLabels[call.toolName]??call.toolName,call.status+' · '+formatMs(call.latencyMs),toolTable(call)+'<details><summary>Raw output (JSON)</summary><div class="details-body">'+monoJson(call.output)+'</div></details>')).join('')||'<p class="quiet">No tool outputs recorded.</p>')+
+  $('evidencePanel').innerHTML=evidenceNote()+'<h3>Original tool outputs ('+calls.length+')</h3>'+(calls.map(call=>row(toolLabels[call.toolName]??call.toolName,call.status+' · '+formatMs(call.latencyMs),toolTable(call)+'<details><summary>Raw output (JSON)</summary><div class="details-body">'+monoJson(call.output)+'</div></details>')).join('')||'<p class="quiet">No tool outputs recorded.</p>')+
     '<h3>Report citations ('+evidence.length+')</h3>'+(evidence.map(e=>row(titleCase(e.source)+': '+String(e.detail??'').slice(0,120)+(String(e.detail??'').length>120?'…':''),'Model citation','<p>'+escapeHtml(e.detail)+'</p>'+monoJson(e))).join('')||'<p class="quiet">No report citations recorded.</p>')+
     '<h3>Runbook citations ('+runbooks.length+')</h3>'+(runbooks.map(rb=>row(rb.title,rb.slug,'<p>'+escapeHtml(rb.quote)+'</p>'+monoJson(rb))).join('')||'<p class="quiet">No runbook citations recorded.</p>');
 }
@@ -200,10 +254,10 @@ function renderLangfuse() {
   const inv=selectedInvestigation();
   if (!inv) { $('langfusePanel').innerHTML=emptyState('No trace loaded','Trace IDs are recorded when the optional integration is active.');return; }
   const traceId=inv.langfuseTraceId; let href=null;
-  if (traceId) { try { const url=new URL(config.langfuseBaseUrl); if (['http:','https:'].includes(url.protocol)) href=url.toString().replace(/\/$/,'')+'/project/opspilot-dev/traces/'+encodeURIComponent(traceId); } catch {} }
+  if (traceId&&!recordedMode) { try { const url=new URL(config.langfuseBaseUrl); if (['http:','https:'].includes(url.protocol)) href=url.toString().replace(/\/$/,'')+'/project/opspilot-dev/traces/'+encodeURIComponent(traceId); } catch {} }
   $('langfusePanel').innerHTML='<dl class="trace-list">'+[
     ['Trace ID', traceId??'Disabled / unavailable'],['Workflow duration',formatMs(inv.latencyMs)],['Recorded tool calls',String(toArray(inv.toolCalls).length)],['Provider',inv.provider],['Model',inv.model],['Prompt version',inv.promptVersion]
-  ].map(([label,value])=>'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value??'—')+'</dd>').join('')+'</dl>'+(href?'<a class="button primary" href="'+escapeHtml(href)+'" target="_blank" rel="noreferrer">Open in Langfuse</a>':'<button class="button ghost" disabled>Trace unavailable</button>');
+  ].map(([label,value])=>'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value??'—')+'</dd>').join('')+'</dl>'+(href?'<a class="button primary" href="'+escapeHtml(href)+'" target="_blank" rel="noreferrer">Open in Langfuse</a>':'<button class="button ghost" disabled>'+(recordedMode?'No trace recorded':'Trace unavailable')+'</button>');
 }
 function currentRoute() { const path=location.hash.slice(1);return routes.has(path)?path:'overview'; }
 function renderNavigation() {
@@ -213,11 +267,11 @@ function renderNavigation() {
 }
 function renderAll() { renderStatus();renderContext();renderOverview();renderIncidentRows();renderInvestigation();renderTimeline();renderEvidence();renderLangfuse();renderNavigation(); }
 $('refreshButton').addEventListener('click',loadDashboard);
-$('runInvestigationButton').addEventListener('click',runInvestigation);
+$('runInvestigationButton')?.addEventListener('click',runInvestigation);
 $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderIncidentRows();});
 $('severityFilter').addEventListener('change',e=>{state.severity=e.target.value;renderIncidentRows();});
 document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);}});
 window.addEventListener('hashchange',renderNavigation);
-window.addEventListener('popstate',()=>{renderNavigation();const linked=new URLSearchParams(location.search).get('investigationId');if(linked&&linked!==selectedInvestigation()?.id)loadDashboard();});
+window.addEventListener('popstate',()=>{renderNavigation();const linked=new URLSearchParams(location.search).get('investigationId');if(!recordedMode&&linked&&linked!==selectedInvestigation()?.id)loadDashboard();});
 renderNavigation();loadDashboard();
 `;

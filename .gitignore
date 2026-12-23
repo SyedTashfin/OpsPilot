@@ -10,3 +10,5 @@ coverage/
 *.log
 opspilot.db
 docs/demo-investigation.json
+
+_site/

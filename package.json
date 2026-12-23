@@ -24,7 +24,8 @@
     "docker:down": "docker compose --env-file .env.example -f infra/compose/docker-compose.yml -f infra/compose/docker-compose.langfuse.yml down",
     "rag:ingest": "tsx scripts/rag/ingest-runbooks.ts",
     "rag:search": "tsx scripts/rag/search-runbooks.ts",
-    "demo:investigation": "tsx scripts/demo/run-investigation.ts"
+    "demo:investigation": "tsx scripts/demo/run-investigation.ts",
+    "demo:export": "tsx scripts/demo/export-recorded-dashboard.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
