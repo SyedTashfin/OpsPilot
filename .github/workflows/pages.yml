@@ -6,6 +6,7 @@ on:
     paths:
       - apps/web/**
       - scripts/demo/export-recorded-dashboard.ts
+      - scripts/demo/check-recorded-product.mjs
       - docs/assets/demo/opspilot-recorded-run-2026-12-23.json
       - package.json
       - pnpm-lock.yaml
@@ -39,6 +40,7 @@ jobs:
       - run: pnpm --filter @opspilot/web test
       - run: pnpm --filter @opspilot/web build
       - run: pnpm demo:export _site
+      - run: node scripts/demo/check-recorded-product.mjs _site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

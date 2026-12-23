@@ -44,6 +44,12 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      - name: Verify static product entry and original recorded app
+        run: |
+          export_dir=$(mktemp -d)
+          pnpm demo:export "$export_dir"
+          node scripts/demo/check-recorded-product.mjs "$export_dir"
+
   db-integration:
     name: Investigation workflow against real Postgres/pgvector
     needs: quality-gates

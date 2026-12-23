@@ -29,6 +29,12 @@ async function main(): Promise<void> {
     throw new Error("Output directory must be empty; export never overwrites existing files.");
   }
   await mkdir(join(out, "assets", "fonts"), { recursive: true });
+  await mkdir(join(out, "product"));
+  // The product front door is separate from the existing read-only root app.
+  for (const name of ["index.html", "product.css", "notebook.png", "notebook-mobile.png"]) {
+    const bytes = await readFile(new URL(`../../apps/web/product/${name}`, import.meta.url));
+    await writeFile(join(out, "product", name), bytes);
+  }
   for (const name of fontAssets) {
     const bytes = readFontAsset(name);
     if (!bytes) throw new Error("Missing font asset: " + name);
