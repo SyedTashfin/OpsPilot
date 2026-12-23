@@ -7,6 +7,7 @@ on:
       - apps/web/**
       - scripts/demo/export-recorded-dashboard.ts
       - scripts/demo/check-recorded-product.mjs
+      - scripts/demo/product-latency-figure.ts
       - docs/assets/demo/opspilot-recorded-run-2026-12-23.json
       - package.json
       - pnpm-lock.yaml

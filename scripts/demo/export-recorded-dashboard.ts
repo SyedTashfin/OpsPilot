@@ -5,6 +5,7 @@ import { createDashboardHtml } from "../../apps/web/src/dashboard.js";
 import { clientScript } from "../../apps/web/src/static/app.js";
 import { fontAssets, readFontAsset } from "../../apps/web/src/static/fonts.js";
 import { dashboardStyles } from "../../apps/web/src/static/styles.js";
+import { renderRecordedLatencyFigure } from "./product-latency-figure.js";
 
 // Exact approved public synthetic artifact; fail rather than silently exporting a
 // different run. Updates require reviewing the new record and its provenance.
@@ -31,10 +32,19 @@ async function main(): Promise<void> {
   await mkdir(join(out, "assets", "fonts"), { recursive: true });
   await mkdir(join(out, "product"));
   // The product front door is separate from the existing read-only root app.
-  for (const name of ["index.html", "product.css", "notebook.png", "notebook-mobile.png"]) {
-    const bytes = await readFile(new URL(`../../apps/web/product/${name}`, import.meta.url));
-    await writeFile(join(out, "product", name), bytes);
-  }
+  const productTemplate = await readFile(
+    new URL("../../apps/web/product/index.html", import.meta.url),
+    "utf8",
+  );
+  const productHtml = renderRecordedLatencyFigure(
+    productTemplate,
+    JSON.parse(fixture.toString("utf8")),
+  );
+  await writeFile(join(out, "product", "index.html"), productHtml);
+  await writeFile(
+    join(out, "product", "product.css"),
+    await readFile(new URL("../../apps/web/product/product.css", import.meta.url)),
+  );
   for (const name of fontAssets) {
     const bytes = readFontAsset(name);
     if (!bytes) throw new Error("Missing font asset: " + name);

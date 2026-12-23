@@ -180,18 +180,172 @@ h1 {
 .product-proof {
   margin: 29px 0 0;
 }
-.notebook-link {
-  display: block;
+.investigation-figure {
   border: 1px solid var(--line);
+  padding: 27px 30px 19px;
+  min-width: 0;
 }
-.notebook-link:hover {
-  border-color: var(--muted);
+.figure-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
-.notebook-link picture,
-.notebook-link img {
+.figure-context {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.figure-heading h2 {
+  font-size: clamp(32px, 3.5vw, 45px);
+  letter-spacing: -0.015em;
+}
+.figure-cta {
+  flex: 0 0 auto;
+}
+.figure-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 26px;
+  padding: 23px 0 21px;
+}
+.figure-plot {
+  min-width: 0;
+  container-type: inline-size;
+}
+.plot-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plot-heading h3 {
+  font: 600 26px/1.1 var(--display);
+  letter-spacing: -0.012em;
+}
+.plot-heading > span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.latency-chart {
   display: block;
   width: 100%;
   height: auto;
+  margin-top: 15px;
+  overflow: visible;
+}
+.latency-chart--compact {
+  display: none;
+}
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart-axis {
+  font-family: var(--sans);
+  font-size: 12px;
+  fill: var(--muted);
+}
+.chart-release-label {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.chart-observation {
+  fill: var(--ink);
+}
+.chart-deployment {
+  stroke: #8c7442;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.chart-marker {
+  fill: #f2c14e;
+}
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 21px;
+  padding-left: 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chart-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.key-release,
+.key-observation {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+}
+.key-release {
+  background: #f2c14e;
+}
+.key-observation {
+  background: var(--ink);
+  border-radius: 50%;
+}
+.figure-reading {
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+  padding-top: 2px;
+}
+.reading-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.reading-value {
+  margin-top: 4px;
+  font: 600 clamp(45px, 4.7vw, 66px)/1 var(--display);
+  letter-spacing: -0.025em;
+}
+.reading-value strong {
+  font-weight: 600;
+}
+.reading-value span {
+  font-size: 0.48em;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.reading-time {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.evidence-sequence {
+  border-top: 1px solid var(--line);
+  margin-top: 19px;
+}
+.evidence-sequence p {
+  display: grid;
+  grid-template-columns: 23px 1fr;
+  gap: 3px;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.evidence-sequence p span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.figure-note {
+  border-top: 1px solid var(--line);
+  padding-top: 11px;
+  font-size: 12px;
+  color: var(--muted);
 }
 figcaption {
   display: flex;
@@ -347,6 +501,54 @@ h2 {
   .product-proof {
     margin-top: 21px;
   }
+  .investigation-figure {
+    padding: 16px 14px 13px;
+  }
+  .figure-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-bottom: 14px;
+    gap: 9px;
+  }
+  .figure-heading h2 {
+    font-size: 35px;
+  }
+  .figure-body {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 17px 0 10px;
+  }
+  .plot-heading {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .plot-heading h3 {
+    font-size: 25px;
+  }
+  .latency-chart {
+    margin-top: 10px;
+  }
+  .chart-key {
+    padding-left: 0;
+    gap: 5px 13px;
+  }
+  .figure-reading {
+    padding: 14px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .reading-value {
+    font-size: 47px;
+  }
+  .evidence-sequence {
+    margin-top: 13px;
+  }
+  .evidence-sequence p {
+    padding: 8px 0;
+  }
+  .evidence-sequence p:last-child {
+    border-bottom: 0;
+  }
   figcaption {
     flex-direction: column;
     gap: 4px;
@@ -416,6 +618,24 @@ h2 {
   }
   .proof {
     column-gap: 12px;
+  }
+}
+/* Select the chart coordinate system based on available plot space, not device resolution.
+   The media query also covers small screens in browsers without container queries. */
+@media (max-width: 540px) {
+  .latency-chart--wide {
+    display: none;
+  }
+  .latency-chart--compact {
+    display: block;
+  }
+}
+@container (max-width: 430px) {
+  .latency-chart--wide {
+    display: none;
+  }
+  .latency-chart--compact {
+    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {

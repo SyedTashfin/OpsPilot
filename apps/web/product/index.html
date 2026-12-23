@@ -64,29 +64,55 @@
           <strong>19.82 s</strong><span>Recorded workflow duration</span>
         </div>
       </section>
-      <figure class="product-proof">
-        <a
-          class="notebook-link"
-          href="../"
-          aria-label="Open the actual recorded OpsPilot incident workspace"
-        >
-          <picture>
-            <source
-              media="(max-width: 760px)"
-              srcset="./notebook-mobile.png"
-              width="390"
-              height="844"
-            />
-            <img
-              src="./notebook.png"
-              width="1440"
-              height="1050"
-              alt="Actual OpsPilot incident notebook with plotted individual log events and a deployment marker. Open the full demo to inspect the report and source evidence."
-            />
-          </picture>
-        </a>
+      <figure class="product-proof" aria-labelledby="figure-title">
+        <div class="investigation-figure">
+          <div class="figure-heading">
+            <div>
+              <p class="figure-context">Recorded incident · Recommendation service</p>
+              <h2 id="figure-title">What changed after the release?</h2>
+            </div>
+            <a class="text-link figure-cta" href="../"
+              >Explore the record <span aria-hidden="true">→</span></a
+            >
+          </div>
+          <div class="figure-body">
+            <div class="figure-plot">
+              <div class="plot-heading">
+                <h3>Logged latency (ms)</h3>
+                <span>12 observations · 26 June 2026 · UTC</span>
+              </div>
+              <!-- RECORDED_LATENCY_WIDE -->
+              <!-- RECORDED_LATENCY_COMPACT -->
+              <p class="chart-key">
+                <span><i class="key-release" aria-hidden="true"></i> Deployment, 09:42 UTC</span
+                ><span
+                  ><i class="key-observation" aria-hidden="true"></i> Individual log event</span
+                >
+              </p>
+            </div>
+            <div class="figure-reading">
+              <p class="reading-label">First sampled latency above 1 second</p>
+              <p class="reading-value">
+                <strong><!-- FIRST_HIGH_LATENCY --></strong> <span>ms</span>
+              </p>
+              <p class="reading-time">
+                <!-- FIRST_HIGH_TIME -->
+                UTC · individual logged request
+              </p>
+              <div class="evidence-sequence">
+                <p><span>01</span> Logs, metrics, deployments, runbooks</p>
+                <p><span>02</span> One bounded local model assessment</p>
+                <p><span>03</span> Human reviews the source evidence</p>
+              </div>
+            </div>
+          </div>
+          <p class="figure-note">
+            All samples follow the deployment. These are individual logged latencies, not a p95
+            series; timing alone does not establish cause.
+          </p>
+        </div>
         <figcaption>
-          <span>Actual workspace · recorded synthetic recommendation-service incident</span>
+          <span>Actual recorded synthetic observations · 23 Dec 2026 investigation</span>
           <a class="text-link" href="../">Inspect the evidence <span aria-hidden="true">→</span></a>
         </figcaption>
       </figure>
