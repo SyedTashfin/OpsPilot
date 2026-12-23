@@ -250,5 +250,14 @@ pre { overflow:auto; max-width:100%; max-height:320px; border:1px solid var(--li
   details summary { flex-wrap:wrap; gap:5px 9px; }
   details summary .summary-note { text-align:left; }
 }
-@media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none !important; } }
+/* Motion communicates one action only: the arrival of saved observations,
+   a changed tab, and the response to a disclosure. Values never move. */
+.latency-plot circle { transform-box:fill-box; transform-origin:center; }
+.workspace-nav a { transition:color 120ms ease-out,border-color 120ms ease-out; }
+details summary::after { transition:transform 120ms cubic-bezier(.22,1,.36,1); }
+details summary:active::after { transform:scale(.88); }
+@keyframes reveal-evidence { from { opacity:.88; } to { opacity:1; } }
+details[open] > .details-body { animation:reveal-evidence 140ms ease-out; }
+.button.primary:active { background:#3c3f42; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none !important; animation:none !important; } }
 `;

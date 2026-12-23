@@ -53,7 +53,15 @@ try {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 900 },
       acceptDownloads: true,
-      reducedMotion: "reduce",
+      reducedMotion: process.env.MOTION === "normal" ? "no-preference" : "reduce",
+    });
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      window.__motionCalls = [];
+      Element.prototype.animate = function (frames, options) {
+        window.__motionCalls.push({ tag: this.tagName, id: this.id, frames, options });
+        return animate.call(this, frames, options);
+      };
     });
     const failures = [],
       errors = [],
@@ -98,6 +106,20 @@ try {
     );
     await page.getByText("Sampled log latencies", { exact: true }).waitFor();
     assert.equal(await page.locator("#observedMetric circle").count(), 12);
+    const normal = process.env.MOTION === "normal";
+    const opening = await page.evaluate(() => window.__motionCalls);
+    const pointAnimations = opening.filter((x) => x.tag === "circle");
+    assert.equal(pointAnimations.length, normal ? 12 : 0);
+    if (normal) {
+      assert.ok(
+        pointAnimations.every(
+          (x, i) =>
+            x.options.duration === 220 && x.options.delay === i * 28 && x.frames[0].opacity >= 0.68,
+        ),
+      );
+      assert.ok(pointAnimations.at(-1).options.delay + 220 < 650);
+    }
+
     assert.match(await page.locator("#observedMetric").textContent(), /420–2130 ms/);
     const samples = fixture.toolCalls.find((call) => call.toolName === "query_logs").output;
     for (const [index, sample] of samples.entries()) {
@@ -189,6 +211,16 @@ try {
     await page.getByRole("button", { name: "Reload record" }).click();
     await page.getByRole("button", { name: "Reload record" }).waitFor();
     assert.ok(await page.getByRole("button", { name: "Reload record" }).isEnabled());
+    await nav("Overview");
+    assert.equal(
+      await page.evaluate(() => window.__motionCalls.filter((x) => x.tag === "circle").length),
+      normal ? 12 : 0,
+    );
+    const beforeKeyboard = await page.evaluate(() => window.__motionCalls.length);
+    await page.getByRole("link", { name: "Timeline", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => window.__motionCalls.length), beforeKeyboard);
+
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       for (const tab of [

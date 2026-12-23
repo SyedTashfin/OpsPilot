@@ -153,12 +153,32 @@ function renderStatus() {
   $('systemStatus').innerHTML=statusItem('API',apiStatus)+statusItem('Database',dbStatus)+statusItem('Model',modelStatus)+statusItem('Langfuse',traceStatus,true)+
     '<div class="status-item wide"><span>Provider</span><strong>'+escapeHtml((llm.provider??'unknown')+' / '+(llm.model??'unknown'))+'</strong></div>';
 }
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let lastAnimatedPlotKey=null, pendingPlotKey=null;
+const activeMotion=new Set();
+function animateElement(el,frames,options) {
+  if(!el||reducedMotion.matches||typeof el.animate!=='function')return;
+  const motion=el.animate(frames,{...options,easing:'cubic-bezier(.22,1,.36,1)'});
+  activeMotion.add(motion);
+  const cleanup=()=>activeMotion.delete(motion);
+  motion.onfinish=cleanup; motion.oncancel=cleanup;
+}
+reducedMotion.addEventListener('change',event=>{if(event.matches)for(const motion of activeMotion)motion.cancel();});
+function animatePlotOnce() {
+  if(!pendingPlotKey||lastAnimatedPlotKey===pendingPlotKey||currentRoute()!=='overview')return;
+  lastAnimatedPlotKey=pendingPlotKey;
+  if(reducedMotion.matches)return;
+  const plot=$('observedMetric'), points=Array.from(plot.querySelectorAll('circle'));
+  const stagger=points.length>1?Math.min(28,320/(points.length-1)):0;
+  points.forEach((point,index)=>animateElement(point,[{opacity:.68,transform:'scale(.84)'},{opacity:1,transform:'scale(1)'}],{duration:220,delay:index*stagger,fill:'backwards'}));
+  animateElement(plot.querySelector('.deployment-marker'),[{opacity:.6},{opacity:1}],{duration:220});
+}
 function formatUtc(ms,seconds=false) { return new Date(ms).toISOString().slice(11,seconds?19:16); }
 function renderObservedMetric(inv) {
   const calls=toArray(inv?.toolCalls), target=$('observedMetric');
   const logCall=calls.find(call=>call.toolName==='query_logs'&&call.status==='success');
   const points=toArray(logCall?.output).map(row=>({t:Date.parse(row.timestamp),value:row.attributes?.latencyMs,message:typeof row.message==='string'?row.message:''})).filter(row=>Number.isFinite(row.t)&&Number.isFinite(row.value)&&row.value>=0).sort((a,b)=>a.t-b.t);
-  if(!points.length) { target.innerHTML='';target.hidden=true;return; }
+  if(!points.length) { target.innerHTML='';target.hidden=true;pendingPlotKey=null;return; }
   const deploymentCall=calls.find(call=>call.toolName==='get_deployments'&&call.status==='success');
   const deployments=toArray(deploymentCall?.output).map(row=>({t:Date.parse(row.deployedAt),version:typeof row.version==='string'?row.version:''})).filter(row=>Number.isFinite(row.t)&&row.t<=points[points.length-1].t).sort((a,b)=>b.t-a.t);
   const release=deployments[0], start=Math.min(points[0].t,release?.t??points[0].t), end=points[points.length-1].t;
@@ -166,11 +186,11 @@ function renderObservedMetric(inv) {
   const x=t=>42+((t-start)/Math.max(end-start,1))*382, y=v=>145-(v/maxY)*113;
   const grid=[0,maxY/2,maxY].map(v=>'<line x1="42" x2="424" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e4e5e6"/><text x="35" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v)+'</text>').join('');
   const times=[start,start+(end-start)/2,end].map((t,index)=>'<text x="'+x(t)+'" y="168" text-anchor="'+(index===0?'start':index===2?'end':'middle')+'">'+formatUtc(t)+'</text>').join('');
-  const marker=release?'<g><title>'+escapeHtml(release.version)+' deployment at '+formatUtc(release.t)+' UTC</title><line x1="'+x(release.t)+'" x2="'+x(release.t)+'" y1="27" y2="145" stroke="#16181a" stroke-dasharray="3 3"/><rect x="'+(x(release.t)-3)+'" y="22" width="6" height="6" fill="#f2c14e"/></g>':'';
+  const marker=release?'<g class="deployment-marker"><title>'+escapeHtml(release.version)+' deployment at '+formatUtc(release.t)+' UTC</title><line x1="'+x(release.t)+'" x2="'+x(release.t)+'" y1="27" y2="145" stroke="#16181a" stroke-dasharray="3 3"/><rect x="'+(x(release.t)-3)+'" y="22" width="6" height="6" fill="#f2c14e"/></g>':'';
   const marks=points.map(point=>'<circle cx="'+x(point.t)+'" cy="'+y(point.value)+'" r="3.1" fill="#16181a"><title>'+formatUtc(point.t,true)+' UTC · '+escapeHtml(String(point.value))+' ms · '+escapeHtml(point.message)+'</title></circle>').join('');
   const metrics=calls.find(call=>call.toolName==='query_metrics'&&call.status==='success');
   const range=toArray(metrics?.output).find(row=>row.metricName==='p95_latency_ms'&&row.unit==='ms'&&[row.min,row.max,row.avg,row.samples].every(Number.isFinite)&&row.min>=0&&row.max>=row.min&&row.samples>0);
-  target.hidden=false;
+  target.hidden=false;pendingPlotKey=inv?.id??null;
   target.innerHTML='<div class="chart-heading"><div><h2>Sampled log latencies</h2><p>'+points.length+' recorded log samples · UTC · milliseconds</p></div><a href="#evidence" data-go="evidence" data-scroll="true" data-source-logs="true">Source logs →</a></div><svg class="latency-plot" viewBox="0 0 440 182" role="img" aria-label="Recorded individual log event latencies, plotted by UTC timestamp. These are not p95 aggregates."><g class="plot-labels">'+grid+'<text x="42" y="16">ms</text>'+times+'</g>'+marker+marks+'</svg><div class="chart-caption">'+(release?'<span class="deploy-key">Deployment '+escapeHtml(release.version)+' · '+formatUtc(release.t)+' UTC</span>':'')+'<span>Dots are individual log events, not continuous traffic or p95.</span></div>'+(range?'<p class="aggregate-line">Separate p95 window summary: '+escapeHtml(String(range.min))+'–'+escapeHtml(String(range.max))+' ms; mean '+escapeHtml(String(range.avg))+' ms · '+escapeHtml(String(range.samples))+' samples. Aggregates, not chronology.</p>':'');
 }
 function renderContext() {
@@ -278,13 +298,14 @@ function renderNavigation() {
   const current=currentRoute();
   document.querySelectorAll('[data-route]').forEach(link=>{const active=link.getAttribute('data-route')===current;if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
   document.querySelectorAll('[data-section]').forEach(el=>{const key=el.getAttribute('data-section');el.hidden=key!==current&&!(current==='overview'&&key==='incidents');});
+  animatePlotOnce();
 }
 function renderAll() { renderStatus();renderContext();renderOverview();renderIncidentRows();renderInvestigation();renderTimeline();renderEvidence();renderLangfuse();renderNavigation(); }
 $('refreshButton').addEventListener('click',loadDashboard);
 $('runInvestigationButton')?.addEventListener('click',runInvestigation);
 $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderIncidentRows();});
 $('severityFilter').addEventListener('change',e=>{state.severity=e.target.value;renderIncidentRows();});
-document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);if(target.hasAttribute('data-scroll')) {const panel=$(route);if(panel){const heading=panel.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}if(target.hasAttribute('data-source-logs')){const logs=panel.querySelector('[data-tool="query_logs"]');if(logs){logs.open=true;logs.querySelector('summary')?.focus({preventScroll:true});logs.scrollIntoView({block:'start'});return;}}panel.scrollIntoView({block:'start'});}}}});
+document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();const changed=currentRoute()!==route;updateUrl(route);if(changed&&e.detail>0)animateElement($(route),[{opacity:.9},{opacity:1}],{duration:140});const behavior=e.detail>0&&!reducedMotion.matches?'smooth':'instant';if(target.hasAttribute('data-scroll')) {const panel=$(route);if(panel){const heading=panel.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}if(target.hasAttribute('data-source-logs')){const logs=panel.querySelector('[data-tool="query_logs"]');if(logs){logs.open=true;logs.querySelector('summary')?.focus({preventScroll:true});logs.scrollIntoView({block:'start',behavior});return;}}panel.scrollIntoView({block:'start',behavior});}}}});
 window.addEventListener('hashchange',renderNavigation);
 window.addEventListener('popstate',()=>{renderNavigation();const linked=new URLSearchParams(location.search).get('investigationId');if(!recordedMode&&linked&&linked!==selectedInvestigation()?.id)loadDashboard();});
 renderNavigation();loadDashboard();
