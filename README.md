@@ -6,6 +6,8 @@ OpsPilot is a local-first AI operations copilot that investigates a synthetic pr
 
 The project is intentionally narrow and production-shaped. It is built to demonstrate AI engineering, observability, deterministic workflow design, provider abstraction, and release-quality local infrastructure without pretending to be a full enterprise incident platform.
 
+**Product overview:** [Explore OpsPilot](https://syedtashfin.github.io/OpsPilot/product/) · Local-first incident investigation, evidence inspection, and a transparent recorded demonstration.
+
 **Interactive recorded demo:** [Open the actual incident workspace](https://syedtashfin.github.io/OpsPilot/) · Explore 12 sampled log latencies on a proportional UTC time axis, then inspect the source records, report and execution timeline. Read-only; no live inference.
 
 **Recorded app walkthrough (31 seconds):** [watch the current incident notebook](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.mp4) · [English captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.en.vtt) · [French captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.fr.vtt) · [transcript](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-transcript.md) · [poster](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-poster.jpg). Captured from the actual current read-only app viewing the original saved local investigation on 23 December. No new model call during recording; no production traffic or remediation.
