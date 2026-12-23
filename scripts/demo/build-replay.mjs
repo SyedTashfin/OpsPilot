@@ -48,7 +48,9 @@ const toStep = (toolCall, index) => ({
       const entries = Object.entries(row).filter(
         ([key]) => !["id", "incidentId", "createdAt"].includes(key),
       );
-      return Object.fromEntries(entries.slice(0, 4).map(([k, v]) => [k, fmtValue(v).slice(0, 160)]));
+      return Object.fromEntries(
+        entries.slice(0, 4).map(([k, v]) => [k, fmtValue(v).slice(0, 160)]),
+      );
     }
     return { value: fmtValue(row).slice(0, 160) };
   }),
