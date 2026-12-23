@@ -10,11 +10,11 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
     />
     <link rel="icon" href="data:," />
     <title>OpsPilot — Evidence-led incident investigation</title>
-    <link rel="stylesheet" href="./product.css" />
+    <link rel="stylesheet" href="./__PRODUCT_CSS__" />
   </head>
   <body>
     <header class="header">
@@ -64,56 +64,158 @@
           <strong>19.82 s</strong><span>Recorded workflow duration</span>
         </div>
       </section>
-      <figure class="product-proof" aria-labelledby="figure-title">
-        <div class="investigation-figure">
+      <figure class="product-proof" aria-labelledby="figure-title" data-evidence-illustration>
+        <div class="investigation-illustration">
           <div class="figure-heading">
             <div>
-              <p class="figure-context">Recorded incident · Recommendation service</p>
-              <h2 id="figure-title">What changed after the release?</h2>
+              <p class="figure-context">Recorded workflow · Recommendation service</p>
+              <h2 id="figure-title">Follow the evidence.</h2>
+              <p class="figure-instruction">Select a source to see what the model received.</p>
             </div>
-            <a class="text-link figure-cta" href="../"
-              >Explore the record <span aria-hidden="true">→</span></a
-            >
+            <button type="button" class="replay-button" data-replay-flow hidden>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5.2 6.1A6 6 0 1 1 4.5 13M5.2 6.1V2.8M5.2 6.1H8.5" />
+              </svg>
+              Replay flow
+            </button>
           </div>
-          <div class="figure-body">
-            <div class="figure-plot">
-              <div class="plot-heading">
-                <h3>Logged latency (ms)</h3>
-                <span>12 observations · 26 June 2026 · UTC</span>
+          <div class="illustration-stage" data-schematic>
+            <svg class="wire-layer" data-wire-layer aria-hidden="true" focusable="false"></svg>
+            <div class="diagram-node incident-node" data-incident>
+              <div class="node-symbol" data-incident-anchor aria-hidden="true">
+                <svg viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="28" />
+                  <path d="M10 37h10l6-14 8 20 7-24 5 10h8" />
+                  <circle class="signal-mark" cx="54" cy="29" r="3" />
+                </svg>
               </div>
-              <!-- RECORDED_LATENCY_WIDE -->
-              <!-- RECORDED_LATENCY_COMPACT -->
-              <p class="chart-key">
-                <span><i class="key-release" aria-hidden="true"></i> Deployment, 09:42 UTC</span
-                ><span
-                  ><i class="key-observation" aria-hidden="true"></i> Individual log event</span
-                >
-              </p>
-            </div>
-            <div class="figure-reading">
-              <p class="reading-label">First sampled latency above 1 second</p>
-              <p class="reading-value">
-                <strong><!-- FIRST_HIGH_LATENCY --></strong> <span>ms</span>
-              </p>
-              <p class="reading-time">
-                <!-- FIRST_HIGH_TIME -->
-                UTC · individual logged request
-              </p>
-              <div class="evidence-sequence">
-                <p><span>01</span> Logs, metrics, deployments, runbooks</p>
-                <p><span>02</span> One bounded local model assessment</p>
-                <p><span>03</span> Human reviews the source evidence</p>
+              <div>
+                <h3>Incident signal</h3>
+                <p>Latency alarm</p>
               </div>
             </div>
+            <div class="source-list" aria-label="Recorded evidence sources">
+              <button
+                type="button"
+                class="source-feed"
+                data-feed="logs"
+                aria-controls="example-logs"
+                aria-pressed="true"
+              >
+                <svg class="feed-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 5h14M5 10h10M5 15h14M5 20h8" />
+                  <circle cx="2" cy="5" r=".6" />
+                  <circle cx="2" cy="10" r=".6" />
+                  <circle cx="2" cy="15" r=".6" />
+                  <circle cx="2" cy="20" r=".6" />
+                </svg>
+                <span class="feed-copy"><strong>Logs</strong><small>12 events</small></span
+                ><i class="feed-indicator" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="source-feed"
+                data-feed="metrics"
+                aria-controls="example-metrics"
+                aria-pressed="false"
+              >
+                <svg class="feed-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20V4m0 16h16M8 16v-4m5 4V8m5 8V5" />
+                </svg>
+                <span class="feed-copy"><strong>Metrics</strong><small>2 summaries</small></span
+                ><i class="feed-indicator" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="source-feed"
+                data-feed="deployments"
+                aria-controls="example-deployments"
+                aria-pressed="false"
+              >
+                <svg class="feed-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="6" cy="5" r="2.5" />
+                  <circle cx="6" cy="19" r="2.5" />
+                  <circle cx="18" cy="7" r="2.5" />
+                  <path d="M6 7.5v9M18 9.5c0 5-6 7-12 5" />
+                </svg>
+                <span class="feed-copy"><strong>Deployments</strong><small>1 release</small></span
+                ><i class="feed-indicator" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="source-feed"
+                data-feed="runbooks"
+                aria-controls="example-runbooks"
+                aria-pressed="false"
+              >
+                <svg class="feed-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 5v15M12 5C8 3 4 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 1zM6 8h3m-3 4h3m6-4h3m-3 4h3"
+                  />
+                </svg>
+                <span class="feed-copy"><strong>Runbooks</strong><small>5 chunks</small></span
+                ><i class="feed-indicator" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="diagram-node model-node" data-model>
+              <div class="node-symbol model-symbol" data-model-anchor aria-hidden="true">
+                <svg viewBox="0 0 64 64">
+                  <path d="M23 7H7v16m34-16h16v16M7 41v16h16m18 0h16V41" />
+                  <rect x="16" y="16" width="32" height="32" />
+                  <path class="model-one" d="M27 27l5-3v16m-5 0h10" />
+                </svg>
+              </div>
+              <h3>Bounded local AI</h3>
+              <p>One model call</p>
+            </div>
+            <div class="diagram-node report-node" data-report>
+              <div class="node-symbol report-symbol" data-report-anchor aria-hidden="true">
+                <svg viewBox="0 0 64 64">
+                  <path d="M15 7h24l10 10v40H15zM39 7v11h10M23 27h18M23 35h18M23 43h10" />
+                  <circle class="report-lens" cx="42" cy="45" r="8" />
+                  <path d="m48 51 9 9" />
+                </svg>
+              </div>
+              <h3>Reviewable report</h3>
+              <p>Human checks evidence</p>
+            </div>
           </div>
-          <p class="figure-note">
-            All samples follow the deployment. These are individual logged latencies, not a p95
-            series; timing alone does not establish cause.
-          </p>
+          <div class="evidence-readout">
+            <p class="example-label">Recorded evidence</p>
+            <div class="evidence-panels" aria-live="polite" aria-atomic="true" data-evidence-panels>
+              <div id="example-logs" class="evidence-example" data-example="logs">
+                <h3>Feature-store latency warning</h3>
+                <p>
+                  <strong>1,840 ms</strong> at 09:48:30 UTC · retry count 2. A single logged
+                  request.
+                </p>
+              </div>
+              <div id="example-metrics" class="evidence-example" data-example="metrics">
+                <h3>p95 metric window</h3>
+                <p>
+                  <strong>420–2,130 ms</strong> · min/max of six aggregated p95 readings, not an
+                  ordered time series.
+                </p>
+              </div>
+              <div id="example-deployments" class="evidence-example" data-example="deployments">
+                <h3>Release rec-2026.06.1</h3>
+                <p><strong>09:42 UTC</strong> · feature-store timeout tuning.</p>
+              </div>
+              <div id="example-runbooks" class="evidence-example" data-example="runbooks">
+                <h3>Recommendation Service Latency Runbook</h3>
+                <p>
+                  Check latency against the latest release, timeout settings and cache hit ratio
+                  before taking action.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
         <figcaption>
-          <span>Actual recorded synthetic observations · 23 Dec 2026 investigation</span>
-          <a class="text-link" href="../">Inspect the evidence <span aria-hidden="true">→</span></a>
+          <span>Recorded synthetic incident · illustrative flow, no live inference</span>
+          <a class="text-link" href="../"
+            >Open interactive notebook <span aria-hidden="true">→</span></a
+          >
         </figcaption>
       </figure>
       <section class="workflow" id="how-it-works" aria-labelledby="workflow-title">
@@ -192,5 +294,6 @@
         ><a href="https://github.com/SyedTashfin/OpsPilot/blob/main/LICENSE">MIT license</a>
       </div>
     </footer>
+    <script src="./__PRODUCT_JS__" defer></script>
   </body>
 </html>

@@ -5,7 +5,6 @@ import { createDashboardHtml } from "../../apps/web/src/dashboard.js";
 import { clientScript } from "../../apps/web/src/static/app.js";
 import { fontAssets, readFontAsset } from "../../apps/web/src/static/fonts.js";
 import { dashboardStyles } from "../../apps/web/src/static/styles.js";
-import { renderRecordedLatencyFigure } from "./product-latency-figure.js";
 
 // Exact approved public synthetic artifact; fail rather than silently exporting a
 // different run. Updates require reviewing the new record and its provenance.
@@ -36,15 +35,28 @@ async function main(): Promise<void> {
     new URL("../../apps/web/product/index.html", import.meta.url),
     "utf8",
   );
-  const productHtml = renderRecordedLatencyFigure(
-    productTemplate,
-    JSON.parse(fixture.toString("utf8")),
+  const productCss = await readFile(new URL("../../apps/web/product/product.css", import.meta.url));
+  const productJs = await readFile(
+    new URL("../../apps/web/product/evidence-illustration.js", import.meta.url),
   );
-  await writeFile(join(out, "product", "index.html"), productHtml);
-  await writeFile(
-    join(out, "product", "product.css"),
-    await readFile(new URL("../../apps/web/product/product.css", import.meta.url)),
-  );
+  // Pages may cache HTML and assets independently. Content-address both assets
+  // so a refreshed page cannot load its older, differently structured CSS/JS.
+  const assetHash = (bytes: Buffer) =>
+    createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+  const cssName = `product.${assetHash(productCss)}.css`;
+  const jsName = `evidence.${assetHash(productJs)}.js`;
+  for (const token of ["__PRODUCT_CSS__", "__PRODUCT_JS__"]) {
+    if (productTemplate.split(token).length !== 2)
+      throw new Error("Missing or duplicate product asset marker: " + token);
+  }
+  const productHtml = productTemplate
+    .replace("__PRODUCT_CSS__", cssName)
+    .replace("__PRODUCT_JS__", jsName);
+  await Promise.all([
+    writeFile(join(out, "product", "index.html"), productHtml),
+    writeFile(join(out, "product", cssName), productCss),
+    writeFile(join(out, "product", jsName), productJs),
+  ]);
   for (const name of fontAssets) {
     const bytes = readFontAsset(name);
     if (!bytes) throw new Error("Missing font asset: " + name);
