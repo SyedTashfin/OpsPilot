@@ -20,5 +20,6 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 COPY --from=build /app/apps/web/dist ./dist
+COPY --from=build /app/apps/web/assets/fonts ./assets/fonts
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

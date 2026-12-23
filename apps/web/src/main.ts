@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createDashboardHtml, resolveDashboardConfig } from "./dashboard.js";
 import { clientScript } from "./static/app.js";
+import { readFontAsset } from "./static/fonts.js";
 import { dashboardStyles } from "./static/styles.js";
 
 export function getServiceName(): string {
@@ -15,7 +16,7 @@ function send(
   response: ServerResponse,
   statusCode: number,
   contentType: string,
-  body: string,
+  body: string | Buffer,
 ): void {
   response.writeHead(statusCode, {
     "content-type": contentType,
@@ -29,6 +30,19 @@ export function handleDashboardRequest(request: IncomingMessage, response: Serve
   if (url.pathname === "/health") {
     send(response, 200, "application/json; charset=utf-8", JSON.stringify(createHealthResponse()));
     return;
+  }
+  if (url.pathname.startsWith("/assets/fonts/")) {
+    const name = url.pathname.slice("/assets/fonts/".length);
+    const font = readFontAsset(name);
+    if (font) {
+      send(
+        response,
+        200,
+        name.endsWith(".woff2") ? "font/woff2" : "text/plain; charset=utf-8",
+        font,
+      );
+      return;
+    }
   }
   if (url.pathname === "/assets/styles.css") {
     send(response, 200, "text/css; charset=utf-8", dashboardStyles);

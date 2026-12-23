@@ -159,7 +159,9 @@ function metricBlock(label,value,note) {
 function renderContext() {
   const incident=selectedIncident(), inv=selectedInvestigation();
   $('incidentBreadcrumb').textContent=incident?.serviceName??'No incident selected';
-  $('incidentService').textContent=incident?titleCase(incident.serviceName):state.loading?'Loading incidents…':'Incident workspace';
+  const isRecommendation=incident?.serviceName==='recommendation-service' && incident?.title?.startsWith('Recommendation latency spike');
+  $('incidentService').textContent=incident?(isRecommendation?'Service slows down.':titleCase(incident.serviceName)):state.loading?'Loading incidents…':'Incident workspace';
+  if(isRecommendation) $('incidentService').innerHTML='Service slows <mark>down.</mark>';
   $('overview-title').textContent=incident?.title??(state.loading?'':'No incidents detected');
   $('heroReason').textContent=incident?.detectionReason??(state.loading?'':recordedMode?'The saved investigation is unavailable.':'Seed synthetic telemetry to start an investigation.');
   $('incidentMeta').innerHTML=incident?statusPill(String(incident.severity??'unknown').toUpperCase(),true)+statusPill(incident.status)+'<span>Detected '+escapeHtml(formatDate(incident.detectedAt))+'</span>':'';
@@ -168,6 +170,10 @@ function renderContext() {
   refresh.disabled=state.running||state.loading; refresh.textContent=state.loading?'Loading…':recordedMode?'Reload record':'Refresh';
   $('actionNote').textContent=recordedMode?'New investigations run only in a local installation.':state.running?'Waiting for the API to return. Progress is not streamed.':inv?'Run again to request a new investigation.':'Four evidence queries, then one model call.';
   const calls=toArray(inv?.toolCalls);
+  const metrics=calls.find(call=>call.toolName==='query_metrics'&&call.status==='success');
+  const range=toArray(metrics?.output).find(row=>row.metricName==='p95_latency_ms'&&row.unit==='ms'&&[row.min,row.max,row.avg,row.samples].every(Number.isFinite)&&row.min>=0&&row.max>=row.min&&row.samples>0);
+  $('observedMetric').innerHTML=range?'<div class="signal-label">Observed p95 latency · '+escapeHtml(String(range.samples))+' samples</div><div class="signal-values"><div><span>Minimum</span><strong>'+escapeHtml(String(range.min))+' <small>ms</small></strong></div><div><span>Maximum</span><strong>'+escapeHtml(String(range.max))+' <small>ms</small></strong></div></div><svg class="signal-chart" viewBox="0 0 300 44" role="img" aria-label="Minimum and maximum recorded p95 latency, not a time series"><rect x="0" y="0" width="'+(range.max>0?Math.round(range.min/range.max*300):0)+'" height="14" fill="#707579"/><rect x="0" y="25" width="'+(range.max>0?300:0)+'" height="14" fill="#16181a"/></svg><p>Mean '+escapeHtml(String(range.avg))+' ms. Window aggregates, not chronology.</p>':'';
+  $('observedMetric').hidden=!range;
   $('metricGrid').innerHTML=metricBlock('Investigation',state.running?'Running':titleCase(inv?.status??'Not started'),inv?(recordedMode?'Saved 23 Dec 2026':'Latest loaded result'):'No report loaded')+
     metricBlock('Evidence queries',inv?String(calls.length):'—',inv?'Recorded tool calls':'Expected: logs, metrics, deployments, runbooks')+
     metricBlock('Model estimate',percent(inv?.confidence),'Not calibrated')+

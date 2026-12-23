@@ -25,7 +25,7 @@ export function createDashboardHtml(
   const scriptHash = createHash("sha256").update(script).digest("base64");
   const assetPrefix = recorded ? "./assets/" : "/assets/";
   const csp = recorded
-    ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-${scriptHash}'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />`
+    ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-${scriptHash}'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />`
     : "";
   return `<!doctype html>
 <html lang="en">
@@ -40,11 +40,11 @@ export function createDashboardHtml(
   <body${recorded ? ' data-mode="recorded"' : ""}>
     <script>${script}</script>
     <header class="app-header">
-      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12h4l3-7 5 14 3-7h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><strong>OpsPilot</strong><span class="brand-divider" aria-hidden="true"></span><span class="brand-context">Investigations</span></div>
+      <div class="brand"><strong>OpsPilot</strong><span class="brand-divider" aria-hidden="true">/</span><span class="brand-context">Incident investigation</span></div>
       <span class="environment"><span class="status-dot"></span>${recorded ? "Recorded demo · synthetic data" : "Local demo · synthetic data"}</span>
     </header>
     <main class="main-panel">
-      ${recorded ? `<aside class="recorded-notice" aria-label="Recorded demonstration"><div><strong>Explore a real recorded investigation</strong><p>Saved on 23 December 2026 from a local Ollama run on synthetic telemetry. This interactive demo is read-only; it does not call an AI model or a live backend.</p></div><a href="./investigation.json" download>Download the recorded data ↓</a></aside>` : ""}
+      ${recorded ? `<aside class="recorded-notice" aria-label="Recorded demonstration"><div><strong>Recorded investigation · 23 Dec 2026</strong><p>Local Ollama run on synthetic telemetry. Read-only; no live inference or backend access.</p></div><a href="./investigation.json" download>Download the recorded data ↓</a></aside>` : ""}
       <div class="breadcrumb">Incident workspace <span aria-hidden="true">/</span> <span id="incidentBreadcrumb">No incident selected</span></div>
       <section class="incident-context" aria-labelledby="incidentService">
         <div class="incident-copy">
@@ -53,14 +53,14 @@ export function createDashboardHtml(
           <h2 id="overview-title"></h2>
           <p id="heroReason"></p>
         </div>
-        <div class="incident-actions">
+        <div class="incident-side"><div id="observedMetric" class="observed-metric"></div><div class="incident-actions">
           <div class="topbar-actions">
             <button id="refreshButton" class="button ghost" type="button">${recorded ? "Reload record" : "Refresh"}</button>
             ${recorded ? '<a class="button primary" id="localRunLink" href="https://github.com/SyedTashfin/OpsPilot#quick-start" target="_blank" rel="noopener noreferrer">Run locally ↗</a>' : '<button id="runInvestigationButton" class="button primary" type="button" disabled><span aria-hidden="true">▶</span> Run investigation</button>'}
           </div>
           <p id="actionNote" class="quiet">${recorded ? "New investigations run only in a local installation." : "Four evidence queries, then one model call."}</p>
           <div id="alertRegion" class="alert-region" role="status" aria-live="polite"></div>
-        </div>
+        </div></div>
       </section>
       <section class="summary-strip" aria-label="Selected incident status">
         <div id="metricGrid" class="metric-grid"></div>

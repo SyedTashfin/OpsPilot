@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createDashboardHtml } from "../../apps/web/src/dashboard.js";
 import { clientScript } from "../../apps/web/src/static/app.js";
+import { fontAssets, readFontAsset } from "../../apps/web/src/static/fonts.js";
 import { dashboardStyles } from "../../apps/web/src/static/styles.js";
 
 // Exact approved public synthetic artifact; fail rather than silently exporting a
@@ -27,7 +28,12 @@ async function main(): Promise<void> {
   if ((await readdir(out)).length !== 0) {
     throw new Error("Output directory must be empty; export never overwrites existing files.");
   }
-  await mkdir(join(out, "assets"));
+  await mkdir(join(out, "assets", "fonts"), { recursive: true });
+  for (const name of fontAssets) {
+    const bytes = readFontAsset(name);
+    if (!bytes) throw new Error("Missing font asset: " + name);
+    await writeFile(join(out, "assets", "fonts", name), bytes);
+  }
   await Promise.all([
     writeFile(join(out, "index.html"), createDashboardHtml({ mode: "recorded" })),
     writeFile(join(out, "assets", "styles.css"), dashboardStyles),

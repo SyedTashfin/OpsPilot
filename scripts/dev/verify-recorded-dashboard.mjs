@@ -26,6 +26,10 @@ const files = new Map([
   ["assets/styles.css", "text/css; charset=utf-8"],
   ["assets/app.js", "text/javascript; charset=utf-8"],
   ["investigation.json", "application/json; charset=utf-8"],
+  ["assets/fonts/barlow-condensed-500.woff2", "font/woff2"],
+  ["assets/fonts/barlow-condensed-600.woff2", "font/woff2"],
+  ["assets/fonts/barlow-condensed-700.woff2", "font/woff2"],
+  ["assets/fonts/instrument-sans-400.woff2", "font/woff2"],
 ]);
 const served = [];
 const server = createServer(async (req, res) => {
@@ -84,6 +88,16 @@ try {
       /^https:\/\/github\.com\/SyedTashfin\/OpsPilot#quick-start$/,
     );
     await page.getByText("Recorded demo · synthetic data", { exact: true }).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.fonts.check('700 50px "Barlow Condensed"') &&
+          document.fonts.check('400 15px "Instrument Sans"'),
+      ),
+    );
+    await page.getByText("Observed p95 latency · 6 samples", { exact: true }).waitFor();
+    assert.match(await page.locator("#observedMetric").textContent(), /420 ms.*2130 ms/);
     assert.match(await page.locator("#systemStatus").textContent(), /Read-only/);
     assert.match(await page.locator("#systemStatus").textContent(), /Live inferenceOff/);
     assert.ok(

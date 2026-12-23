@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createDashboardHtml, resolveDashboardConfig } from "./dashboard.js";
 import { createHealthResponse, getServiceName } from "./main.js";
 import { clientScript } from "./static/app.js";
+import { fontAssets, readFontAsset } from "./static/fonts.js";
 import { dashboardStyles } from "./static/styles.js";
 
 describe("@opspilot/web", () => {
@@ -90,6 +91,20 @@ describe("@opspilot/web", () => {
     const local = createDashboardHtml();
     expect(local).toContain('id="runInvestigationButton"');
     expect(local).not.toContain('id="localRunLink"');
+  });
+
+  it("uses only bundled, licensed fonts in the editorial workspace", () => {
+    expect(createDashboardHtml({ mode: "recorded" })).toContain("font-src 'self'");
+    expect(dashboardStyles).toContain('"Barlow Condensed"');
+    expect(dashboardStyles).toContain('"Instrument Sans"');
+    expect(dashboardStyles).not.toContain("fonts.googleapis.com");
+    for (const name of fontAssets) {
+      const asset = readFontAsset(name);
+      expect(asset?.length).toBeGreaterThan(1000);
+      if (name.endsWith(".woff2")) expect(asset?.subarray(0, 4).toString()).toBe("wOF2");
+      else expect(asset?.toString()).toContain("SIL OPEN FONT LICENSE");
+    }
+    expect(readFontAsset("../../README.md")).toBeUndefined();
   });
 
   it("serves static dashboard assets with key UI hooks", () => {
