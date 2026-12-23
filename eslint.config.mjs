@@ -17,4 +17,22 @@ export default tseslint.config(
       "@typescript-eslint/no-misused-promises": "error",
     },
   },
+  {
+    // This standalone browser script is exported verbatim and is not built by tsc.
+    files: ["apps/web/product/evidence-illustration.js"],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        window: "readonly",
+        clearTimeout: "readonly",
+        setTimeout: "readonly",
+        getComputedStyle: "readonly",
+        requestAnimationFrame: "readonly",
+        ResizeObserver: "readonly",
+        IntersectionObserver: "readonly",
+        addEventListener: "readonly",
+      },
+    },
+  },
 );
