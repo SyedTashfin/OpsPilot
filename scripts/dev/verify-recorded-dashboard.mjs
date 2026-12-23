@@ -112,6 +112,15 @@ try {
     const downloaded = await download.path();
     assert.equal(sha(await readFile(downloaded)), sourceHash);
     const nav = async (label) => page.getByRole("link", { name: label, exact: true }).click();
+    await page.locator("#inspectEvidenceLink").click();
+    assert.equal(new URL(page.url()).hash, "#evidence");
+    assert.ok(await page.locator("#evidence").isVisible());
+    assert.ok(
+      await page
+        .locator("#evidence .section-header h2")
+        .evaluate((el) => document.activeElement === el),
+    );
+    await nav("Overview");
     await nav("Incidents");
     await page.locator("#searchInput").fill("nonexistent");
     assert.equal(await page.locator("#incidentRows tr[data-incident-id]").count(), 0);

@@ -276,7 +276,7 @@ $('refreshButton').addEventListener('click',loadDashboard);
 $('runInvestigationButton')?.addEventListener('click',runInvestigation);
 $('searchInput').addEventListener('input',e=>{state.search=e.target.value;renderIncidentRows();});
 $('severityFilter').addEventListener('change',e=>{state.severity=e.target.value;renderIncidentRows();});
-document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);}});
+document.addEventListener('click',e=>{const target=e.target.closest('[data-route], [data-go]');if(!target||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;const route=target.getAttribute('data-route')??target.getAttribute('data-go');if(routes.has(route)){e.preventDefault();updateUrl(route);if(target.hasAttribute('data-scroll')) {const panel=$(route);if(panel){const heading=panel.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}panel.scrollIntoView({block:'start'});}}}});
 window.addEventListener('hashchange',renderNavigation);
 window.addEventListener('popstate',()=>{renderNavigation();const linked=new URLSearchParams(location.search).get('investigationId');if(!recordedMode&&linked&&linked!==selectedInvestigation()?.id)loadDashboard();});
 renderNavigation();loadDashboard();

@@ -56,7 +56,7 @@ export function createDashboardHtml(
         <div class="incident-side"><div id="observedMetric" class="observed-metric"></div><div class="incident-actions">
           <div class="topbar-actions">
             <button id="refreshButton" class="button ghost" type="button">${recorded ? "Reload record" : "Refresh"}</button>
-            ${recorded ? '<a class="button primary" id="localRunLink" href="https://github.com/SyedTashfin/OpsPilot#quick-start" target="_blank" rel="noopener noreferrer">Run locally ↗</a>' : '<button id="runInvestigationButton" class="button primary" type="button" disabled><span aria-hidden="true">▶</span> Run investigation</button>'}
+            ${recorded ? '<a class="button primary" id="inspectEvidenceLink" href="#evidence" data-go="evidence" data-scroll="true">Inspect evidence →</a><a class="button ghost" id="localRunLink" href="https://github.com/SyedTashfin/OpsPilot#quick-start" target="_blank" rel="noopener noreferrer">Run locally ↗</a>' : '<button id="runInvestigationButton" class="button primary" type="button" disabled><span aria-hidden="true">▶</span> Run investigation</button>'}
           </div>
           <p id="actionNote" class="quiet">${recorded ? "New investigations run only in a local installation." : "Four evidence queries, then one model call."}</p>
           <div id="alertRegion" class="alert-region" role="status" aria-live="polite"></div>
