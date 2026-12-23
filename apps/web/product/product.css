@@ -506,6 +506,41 @@ h2 {
   color: var(--ink);
   font-weight: 600;
 }
+.reviewer {
+  border-block: 1px solid var(--line);
+  padding: 38px 0 42px;
+  scroll-margin-top: 24px;
+}
+.workflow-intro p.reviewer-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  margin-bottom: 12px;
+}
+.reviewer-copy > p {
+  line-height: 1.55;
+}
+.reviewer-finding {
+  border-left: 2px solid #ba8c36;
+  padding-left: 16px;
+  margin: 20px 0;
+}
+.reviewer-finding span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.reviewer-finding h3 {
+  font: 600 27px/1.1 var(--display);
+  margin: 6px 0;
+}
+.reviewer-finding p,
+.reviewer-copy .reviewer-note {
+  font-size: 14px;
+}
+.reviewer-copy .text-link {
+  display: inline-block;
+  margin-top: 14px;
+}
 .closing {
   padding: 50px 0 52px;
   display: grid;
@@ -703,6 +738,9 @@ h2 {
   }
   .step-copy h3 {
     font-size: 27px;
+  }
+  .reviewer {
+    padding: 30px 0 34px;
   }
   .closing {
     padding: 33px 0 39px;

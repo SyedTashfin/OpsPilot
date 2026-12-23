@@ -264,11 +264,40 @@
             </div>
           </li>
         </ol>
-        <p class="limitation">
-          <strong>Why the evidence matters:</strong> The recorded report interprets metric extrema
-          as a temporal increase, but the metric output is only an aggregate window. The workspace
-          exposes that limitation alongside the original model wording.
-        </p>
+      </section>
+      <section class="reviewer" id="evidence-reviewer" aria-labelledby="reviewer-title">
+        <div class="workflow-intro">
+          <div>
+            <p class="reviewer-kicker">LOCAL MCP · INDEPENDENT REVIEW</p>
+            <h2 id="reviewer-title">Check the report, not just the story.</h2>
+          </div>
+          <div class="reviewer-copy">
+            <p>
+              An engineer or coding agent can inspect a saved investigation through four read-only
+              MCP tools. The reviewer checks source identifiers, literal runbook quotes and explicit
+              temporal claims against the recorded evidence.
+            </p>
+            <div class="reviewer-finding">
+              <span>Recorded example · deterministic check</span>
+              <h3>420–2,130 ms is a range, not a trend.</h3>
+              <p>
+                The model called it a latency increase. The source contains only aggregate values
+                from six samples, not their order. The reviewer flags the claim. Tests also detect
+                missing references and fabricated quotes.
+              </p>
+            </div>
+            <p class="reviewer-note">
+              Tested against a real PostgreSQL/pgvector API export using deterministic test
+              generation. No new model call, live database access or automatic fix in the reviewer.
+              Citation checks do not prove causation.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/SyedTashfin/OpsPilot/blob/main/docs/evidence-reviewer.md"
+              >Use the MCP reviewer locally <span aria-hidden="true">→</span></a
+            >
+          </div>
+        </div>
       </section>
       <section class="closing" aria-label="Explore OpsPilot">
         <h2>Start with the record.</h2>

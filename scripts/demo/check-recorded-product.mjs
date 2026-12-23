@@ -100,6 +100,14 @@ try {
   assert.equal([...html.matchAll(/data-wire-layer/g)].length, 1);
   assert.equal([...html.matchAll(/data-schematic/g)].length, 1);
   assert.match(html, /Follow the evidence\./);
+  assert.match(html, /id="evidence-reviewer"/);
+  assert.match(normalized, /Check the report, not just the story\./);
+  assert.match(normalized, /Citation checks do not prove causation\./);
+  assert.ok(
+    html.includes(
+      'href="https://github.com/SyedTashfin/OpsPilot/blob/main/docs/evidence-reviewer.md"',
+    ),
+  );
   for (const k of ["logs", "metrics", "deployments", "runbooks"]) {
     assert.ok(html.includes(`data-feed="${k}"`));
     assert.ok(html.includes(`aria-controls="example-${k}"`));
@@ -114,6 +122,11 @@ try {
   const runbooks = fixture.toolCalls.find((c) => c.toolName === "search_runbooks").output;
   const high = logs.find((e) => e.attributes.latencyMs > 1000);
   const p95 = metric.find((r) => r.metricName === "p95_latency_ms");
+  assert.ok(
+    normalized.includes(
+      `${p95.min.toLocaleString("en-US")}–${p95.max.toLocaleString("en-US")} ms is a range, not a trend.`,
+    ),
+  );
   assert.ok(normalized.includes(`${logs.length} events`));
   assert.ok(normalized.includes(`${metric.length} summaries`));
   assert.ok(normalized.includes(`${deployment.length} release`));

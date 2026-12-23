@@ -1,63 +1,123 @@
-# OpsPilot — Local-First AI Operations Copilot
+# OpsPilot — Local-first AI incident investigation
 
 [![CI](https://github.com/SyedTashfin/OpsPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/SyedTashfin/OpsPilot/actions/workflows/ci.yml)
 
-OpsPilot is a local-first AI operations copilot that investigates a synthetic production incident end-to-end: telemetry is generated, an incident is detected, runbooks are retrieved with RAG, a single LLM call produces a structured root-cause report, and the investigation is presented in an incident workspace with optional Langfuse tracing.
+When a software release slows an online store's recommendations, an on-call engineer must piece together log messages, performance metrics, deployment history and runbooks. **OpsPilot brings those clues into one investigation, uses a local model to suggest a likely cause and next checks, and keeps the original evidence available for review.** It does not automatically repair the service, or treat a model's explanation as proof.
 
-The project is intentionally narrow and production-shaped. It is built to demonstrate AI engineering, observability, deterministic workflow design, provider abstraction, and release-quality local infrastructure without pretending to be a full enterprise incident platform.
+This is an open-source engineering prototype for incident responders and platform engineers. Try the recorded synthetic investigation in your browser, or run the application and an independent MCP evidence reviewer locally.
 
-**Product overview:** [Explore OpsPilot](https://syedtashfin.github.io/OpsPilot/product/) · Local-first incident investigation, evidence inspection, and a transparent recorded demonstration.
+**[Product overview](https://syedtashfin.github.io/OpsPilot/product/) · [Open interactive demo](https://syedtashfin.github.io/OpsPilot/) · [Watch 31-second walkthrough](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.mp4) · [Quick start](#quick-start)**
 
-**Interactive recorded demo:** [Open the actual incident workspace](https://syedtashfin.github.io/OpsPilot/) · Explore 12 sampled log latencies on a proportional UTC time axis, then inspect the source records, report and execution timeline. Read-only; no live inference.
+## What the engineering evidence shows
 
-**Recorded app walkthrough (31 seconds):** [watch the current incident notebook](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.mp4) · [English captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.en.vtt) · [French captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.fr.vtt) · [transcript](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-transcript.md) · [poster](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-poster.jpg). Captured from the actual current read-only app viewing the original saved local investigation on 23 December. No new model call during recording; no production traffic or remediation.
+| Evidence                    | Observed result                                                                                                                                                                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bounded investigation       | Four evidence queries (logs, metrics, deployments, runbooks), then one structured model generation and persisted report.                                                                                                                                                                      |
+| Recorded local run          | **19.82 s** for one synthetic incident, including local `qwen2.5:3b-instruct`, PostgreSQL/pgvector and local embeddings. [Original saved record](docs/assets/demo/opspilot-recorded-run-2026-12-23.json).                                                                                     |
+| Independent MCP reviewer    | Flagged the recorded claim that p95 latency rose from 420 to 2,130 ms: min/max values do not establish chronological change. Missing-reference and fabricated-quote controls also flagged; aggregate-only wording control produced no temporal warning.                                       |
+| Real API-to-MCP integration | [CI](https://github.com/SyedTashfin/OpsPilot/actions/runs/51425035025) verified a completed synthetic investigation persisted in PostgreSQL 16/pgvector, exported through Fastify, then independently reviewed over MCP stdio. Integration used a deterministic test LLM, not live inference. |
 
-**Case study:** [OpsPilot — Local-First AI Operations Copilot](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot).
+The 19.82 s number is one measured workflow duration on a synthetic run, not a latency benchmark, time-saving claim or accuracy score. No production traffic, users, adoption or automatic remediation are claimed. The model's reported confidence is not calibrated.
 
-**Recorded run, 23 December 2026:** [original synthetic tool outputs and persisted report](docs/assets/demo/opspilot-recorded-run-2026-12-23.json), from one genuine local `qwen2.5:3b-instruct` generation with PostgreSQL/pgvector and local embeddings. The workflow completed in 19.82 s. The reported confidence is a model estimate, not calibrated; the model also described metric minimum and maximum as a temporal increase, which the aggregated evidence does not establish.
+![Recorded OpsPilot notebook: incident timeline, source evidence and report](docs/assets/screenshots/dashboard-notebook-2026-12-23/overview.png)
 
-![OpsPilot incident workspace — recorded synthetic local run, 23 December](docs/assets/screenshots/dashboard-notebook-2026-12-23/overview.png)
+## Quick start
 
-## Why this exists
+### 1. Explore without installing anything
 
-Most AI demos stop at chat. OpsPilot shows the harder engineering layer around an AI system:
+Open the [interactive recorded notebook](https://syedtashfin.github.io/OpsPilot/). Inspect the 12 individual log latencies on a proportional UTC time axis, then open the report and compare its citations with the saved source records. GitHub Pages serves only the recorded example: no model calls, database access, login or live remediation.
 
-- deterministic orchestration before the model call
-- typed provider abstraction for local/cloud LLMs
-- RAG over operational runbooks
-- persisted investigations and reports
-- optional tracing that observes the system without becoming business logic
-- reproducible Docker-based local demo
+### 2. Review a saved investigation from an MCP client
 
-The fictional company is **BeautyCorp**. V1 focuses on one realistic incident: a recommendation-service latency spike after a feature-store timeout deployment.
+Install Node.js 22+ and pnpm 9.15.5, then from a local clone:
 
-## What V1 demonstrates
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @opspilot/evidence-reviewer build
+pnpm --filter @opspilot/evidence-reviewer test
+```
 
-- **AI investigation workflow**: application-owned tool sequence, one structured LLM generation, persisted report.
-- **Observability**: optional Langfuse trace per investigation with tool and generation observations.
-- **RAG**: pgvector-backed runbook ingestion and retrieval.
-- **Provider abstraction**: Ollama by default, Gemini optional, deterministic fake LLM for smoke tests.
-- **Platform engineering**: Fastify API, PostgreSQL/pgvector, Docker Compose, typed TypeScript monorepo.
-- **Dashboard**: incident workspace for the selected service, evidence tables, execution timeline, probable cause, model estimate, and optional trace links.
+Configure a local MCP client to launch `node /absolute/path/to/OpsPilot/apps/evidence-reviewer/dist/main.js`. By default it verifies the pinned synthetic record. To use one authorized saved local investigation, append `--bundle /path/to/detail.json`.
 
-Explicitly out of V1 scope: evaluation, prompt management, Kubernetes, Terraform, cloud deployment, multi-tenancy, RBAC, automatic remediation, multi-agent planning, and enterprise integrations.
+| Read-only tool  | What it provides                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `get_report`    | Report, metadata, model-reported confidence, evidence citations and proposed diagnostics |
+| `list_evidence` | Source-specific canonical identifiers and aliases                                        |
+| `read_evidence` | One recorded item by exact reference                                                     |
+| `check_report`  | Deterministic reference, runbook quote and aggregate-only temporal wording checks        |
+
+The reviewer reads one explicitly selected startup file; its tools do not connect to a database, network or model, access other files, or execute a diagnostic. Check results establish reference existence or literal quote matches, not semantic or causal validity. Export only authorized data; free-text may remain sensitive and your host could send its outputs to a model provider. [MCP configuration, existing API export instructions and test limitations](docs/evidence-reviewer.md).
+
+### 3. Run the full local application
+
+Prerequisites: Node.js 22+, pnpm 9.15.5, Docker Desktop / Docker Engine. Start in a fresh local development checkout, not a production or shared environment.
+
+```bash
+pnpm install --frozen-lockfile
+cp .env.example .env
+pnpm docker:config
+pnpm docker:build
+pnpm docker:up
+```
+
+Pull the configured local models into the Compose Ollama instance (first download requires internet; no paid API key):
+
+```bash
+docker exec opspilot-ollama ollama pull qwen2.5:7b-instruct
+docker exec opspilot-ollama ollama pull nomic-embed-text
+```
+
+If a host Ollama process already uses port 11434, use `OLLAMA_PORT=11435 pnpm docker:up` and point host-side demo commands at port 11435.
+
+| Service             | Local endpoint           |
+| ------------------- | ------------------------ |
+| Dashboard           | <http://localhost:3000>  |
+| Fastify API         | <http://localhost:4000>  |
+| Langfuse (optional) | <http://localhost:3001>  |
+| Ollama              | <http://localhost:11434> |
+| PostgreSQL          | `localhost:5432`         |
+
+**Demo reset warning:** the following script drops the configured database schema, migrates, seeds fictional BeautyCorp telemetry and runbooks, detects a synthetic incident, runs an investigation and prints its report. Use only a fresh disposable local OpsPilot database. Do not point it at existing or production data.
+
+Deterministic smoke path (no model generation):
+
+```bash
+DATABASE_URL=postgres://opspilot:opspilot@localhost:5432/opspilot \
+RAG_EMBEDDING_PROVIDER=deterministic \
+OPSPILOT_DEMO_FAKE_LLM=true \
+pnpm demo:investigation
+```
+
+Local Ollama path (one generation; default demo script uses deterministic embeddings unless explicitly configured):
+
+```bash
+DATABASE_URL=postgres://opspilot:opspilot@localhost:5432/opspilot \
+OLLAMA_BASE_URL=http://localhost:11434 \
+RAG_EMBEDDING_PROVIDER=ollama \
+pnpm demo:investigation
+```
+
+The report includes the investigation ID, incident, summary, probable cause, model estimate, citations and suggested diagnostics. View the persisted result in the dashboard or export it using the [MCP reviewer instructions](docs/evidence-reviewer.md). Stop the stack with `pnpm docker:down`.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Demo[BeautyCorp demo service] -->|logs metrics deployments incidents| API[Fastify API]
-  Web[OpsPilot dashboard] -->|existing REST APIs| API
+  Demo[BeautyCorp demo service] -->|synthetic telemetry| API[Fastify API]
+  Web[OpsPilot dashboard] -->|REST| API
   API --> DB[(PostgreSQL + pgvector)]
   API --> RAG[Runbook RAG]
   RAG --> DB
-  API --> LLM[LLM provider abstraction]
+  API --> LLM[Provider abstraction]
   LLM --> Ollama[Ollama / local model]
   LLM -. optional .-> Gemini[Gemini]
   API -. optional traces .-> Langfuse[Langfuse]
+  API -->|explicit saved export| Bundle[Investigation JSON]
+  Bundle --> Reviewer[Read-only MCP reviewer]
+  Host[MCP client] <-->|stdio| Reviewer
 ```
 
-Investigation flow:
+The application owns the investigation order. The model receives a bounded evidence context and returns structured JSON; the database preserves the evidence and report. The MCP reviewer is separately started from an explicitly chosen saved file and has no access to the live API, database or model.
 
 ```mermaid
 sequenceDiagram
@@ -67,7 +127,6 @@ sequenceDiagram
   participant RAG as Runbook RAG
   participant LLM as LLM Provider
   participant LF as Langfuse optional
-
   User->>API: POST /api/incidents/:id/investigations
   API->>DB: Load incident
   API->>DB: Query logs
@@ -81,160 +140,40 @@ sequenceDiagram
   API-->>User: investigationId + report
 ```
 
-See [`docs/architecture/README.md`](docs/architecture/README.md) for the complete Mermaid diagram set.
+See the [complete architecture diagrams](docs/architecture/README.md) and [architecture decision records](docs/adr/). V1 uses TypeScript, Fastify, PostgreSQL/pgvector, a typed Ollama/Gemini provider abstraction, optional Langfuse, Docker Compose, and the official MCP TypeScript SDK v2.6.0 with Zod 4 validation for the independent reviewer.
 
-## Screenshots
+## Trust, deployment and scope
 
-Actual publicly hosted recorded workspace, captured from the verified GitHub Pages build. The plotted dots are the saved individual log latencies, not p95 or continuous traffic. The report and evidence show the original 23 December local investigation; no new model calls were made.
+- **Local app:** Docker Compose development environment, synthetic telemetry, one fixed evidence-collection sequence. Optional Gemini and Langfuse are separately configured; if enabled, they may transmit content. For local-only work use Ollama and disable remote tracing. The default development credentials and unauthenticated ports are not suitable for public or production exposure.
+- **Public demo:** static, read-only replay on GitHub Pages. Original recorded fixture hash is checked by the exporter. Restrictive CSP, relative assets, content-hashed product resources. No backend or API is exposed by Pages.
+- **Reviewer:** one bounded regular JSON file loaded at startup, strict typed tool arguments, finite paginated outputs, official stdio SDK, no live database/model queries or arbitrary file access through tools. Unknown references are explicit; source data is not an instruction. Host sandboxing and privacy settings remain your responsibility.
+- **Out of scope:** production integrations, authentication/RBAC, multi-tenancy, automated remediation, multi-agent planning, general semantic/cause verification and broad evaluation benchmarks. The separate [opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) repository explores later platform work.
 
-| Overview                                                                        | Investigation report                                                               |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| ![Overview](docs/assets/screenshots/dashboard-notebook-2026-12-23/overview.png) | ![Report](docs/assets/screenshots/dashboard-notebook-2026-12-23/investigation.png) |
-
-| Tool timeline                                                                   | Evidence                                                                        |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Timeline](docs/assets/screenshots/dashboard-notebook-2026-12-23/timeline.png) | ![Evidence](docs/assets/screenshots/dashboard-notebook-2026-12-23/evidence.png) |
-
-Langfuse tracing was disabled for this particular run; the dashboard still exposes a trace link when one is recorded. See [historical interface captures](#historical-captures) for earlier versions.
-
-## Historical captures
-
-- [Earlier 23 December recording](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.mp4) and [screenshots](docs/assets/screenshots/dashboard-2026-12-23/) show the previous interface with the same genuine saved investigation.
-- [4 December recording](docs/assets/demo/opspilot-recorded-demo.mp4), [interactive replay](docs/assets/demo/opspilot-recorded-replay.html), and [earlier dashboard screenshots](docs/assets/screenshots/issue-010-dashboard/) document the previous interface and a separate run.
-
-## Review investigations via local MCP
-
-Use the [read-only evidence reviewer](docs/evidence-reviewer.md) to independently inspect a completed investigation from an MCP client. It exposes the saved report, exact source references and deterministic citation checks. The recorded example flags a temporal claim that cites an aggregate-only p95 metric; there are no new model calls, database access or remediation tools.
-
-## Read-only public demo build
-
-The same incident workspace can be exported as a static site. It loads the immutable 23 December synthetic investigation, supports incident filters, report, evidence tables/raw records, timeline navigation and record download, and explicitly disables live inference and remediation. The public build never calls the local API, database or model. The real local application retains its existing API-backed run controls.
+## Quality gates and developer reference
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm demo:export /tmp/opspilot-public-demo
-python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/opspilot-public-demo
-```
-
-Open `http://127.0.0.1:8080/`. Export requires an empty output directory and checks the recorded fixture's SHA-256. All runtime assets are relative, so the same output works under a nested path such as `/OpsPilot/`. A restrictive content security policy limits the demo to its own origin. To run new investigations rather than inspect the saved run, follow the local quick start below. For an optional browser regression against the static export, install Playwright + Chromium separately and run `node scripts/dev/verify-recorded-dashboard.mjs /tmp/opspilot-public-demo` (or set `PLAYWRIGHT_MODULE_PATH` to an existing local package). It tests the actual exported app at `/OpsPilot/` and `/demos/opspilot/`, fails on any external request, checks the exact download hash, and checks all six tabs at three widths.
-
-## Quick start
-
-Prerequisites:
-
-- Node.js 22+
-- pnpm 9.15.5
-- Docker Desktop / Docker Engine
-
-Install and run local quality checks:
-
-```bash
-pnpm install
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm format:check
 ```
 
-Start the complete local stack:
+GitHub Actions runs lint, typecheck, unit/protocol tests, build, format, static export verification, and a DB-gated integration against fresh PostgreSQL/pgvector. The reviewer has eight targeted tests, including adversarial data, malformed exports, unknown references and actual official client/server stdio; the DB integration additionally exercises the serialized Fastify response through the compiled reviewer. [Reviewer test results and reproduction](docs/evidence-reviewer.md).
+
+To export the read-only public demo locally:
 
 ```bash
-cp .env.example .env
-pnpm docker:config
-pnpm docker:build
-pnpm docker:up
+pnpm demo:export /tmp/opspilot-public-demo
+python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/opspilot-public-demo
 ```
 
-If a host Ollama process already uses port `11434`, override only the host port:
+The directory must be empty. Open `http://127.0.0.1:8080/`; the product page is at `/product/`. Optional browser regression uses Playwright + Chromium installed separately: `node scripts/dev/verify-recorded-dashboard.mjs /tmp/opspilot-public-demo` (override `PLAYWRIGHT_MODULE_PATH` if required). For the real local dashboard with mocked synthetic HTTP responses, build `@opspilot/web` and run `node scripts/dev/verify-dashboard.mjs`. These checks cover navigation, evidence escaping, filters, replay/download and responsive widths without invoking a model.
 
-```bash
-OLLAMA_PORT=11435 pnpm docker:up
-```
+<details>
+<summary>API, local configuration and project layout</summary>
 
-Local endpoints:
-
-| Service    | URL                      |
-| ---------- | ------------------------ |
-| Dashboard  | <http://localhost:3000>  |
-| API        | <http://localhost:4000>  |
-| Langfuse   | <http://localhost:3001>  |
-| Ollama     | <http://localhost:11434> |
-| PostgreSQL | `localhost:5432`         |
-
-Stop the stack:
-
-```bash
-pnpm docker:down
-```
-
-## Run the V1 demo
-
-The demo resets the local database, runs migrations, seeds BeautyCorp, ingests runbooks, generates deterministic telemetry, detects the incident, runs an investigation, and prints the report.
-
-Fast deterministic smoke path:
-
-```bash
-OLLAMA_PORT=11435 pnpm docker:up
-DATABASE_URL=postgres://opspilot:opspilot@localhost:5432/opspilot \
-RAG_EMBEDDING_PROVIDER=deterministic \
-OPSPILOT_DEMO_FAKE_LLM=true \
-pnpm demo:investigation
-```
-
-Production-like local path through Ollama:
-
-```bash
-ollama pull qwen2.5:7b-instruct
-DATABASE_URL=postgres://opspilot:opspilot@localhost:5432/opspilot \
-OLLAMA_BASE_URL=http://localhost:11434 \
-pnpm demo:investigation
-```
-
-Expected output includes:
-
-- investigation ID
-- incident title and service
-- confidence
-- summary
-- probable root cause
-- evidence bullets
-- cited runbooks
-- recommended next diagnostics
-
-## Langfuse integration
-
-Langfuse is optional. OpsPilot continues to run if it is disabled or unavailable.
-
-Configured local defaults in `.env.example`:
-
-```bash
-LANGFUSE_ENABLED=true
-LANGFUSE_PUBLIC_KEY=pk-lf-opspilot-dev
-LANGFUSE_SECRET_KEY=<local-secret-key>
-LANGFUSE_BASE_URL=http://langfuse-web:3000
-LANGFUSE_ENVIRONMENT=local
-```
-
-Disable tracing with either:
-
-```bash
-LANGFUSE_ENABLED=false
-```
-
-or by leaving the Langfuse credentials empty.
-
-Expected trace shape:
-
-- one `investigation.workflow` trace per investigation
-- tool observations: `query_logs`, `query_metrics`, `get_deployments`, `search_runbooks`
-- one `investigation.llm_generation` observation
-- completion metadata: confidence, evidence count, cited runbooks, status, duration
-
-The dashboard links to Langfuse by trace ID. It does not embed Langfuse.
-
-## API surface
-
-Core V1 endpoints:
+### API surface
 
 ```text
 GET  /api/health
@@ -246,115 +185,35 @@ GET  /api/investigations/:investigationId/report
 GET  /api/runbooks/search?q=feature%20store%20timeout&limit=5
 ```
 
-The investigation report includes `summary`, `probableRootCause`, `confidence`, `evidence[]`, `citedRunbooks[]`, `recommendedNextDiagnostics[]`, and `langfuseTraceId` when tracing is enabled.
+Report fields: `summary`, `probableRootCause`, `confidence`, `evidence[]`, `citedRunbooks[]`, `recommendedNextDiagnostics[]`, and optional `langfuseTraceId`.
 
-## Repository structure
+### Configuration
+
+Local defaults: [.env.example](.env.example). `DATABASE_URL`, `API_AUTO_MIGRATE`, `LLM_PROVIDER`, `OLLAMA_BASE_URL`, `OLLAMA_CHAT_MODEL`, `LLM_TIMEOUT_MS`, `RAG_EMBEDDING_PROVIDER`, `WEB_PUBLIC_API_URL` configure the core workflow. Optional tracing uses `LANGFUSE_ENABLED`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `LANGFUSE_ENVIRONMENT`. Set `LANGFUSE_ENABLED=false` or clear credentials to disable tracing; the workflow continues if Langfuse is unavailable. The dashboard links to trace IDs when available rather than embedding Langfuse.
+
+### Repository layout
 
 ```text
-apps/
-  api/            Fastify API and investigation workflow
-  demo-service/   Deterministic BeautyCorp telemetry generator
-  web/            Node-served dashboard HTML/CSS/JS
-packages/
-  contracts/      Shared schemas and DTOs
-  database/       PostgreSQL/pgvector migrations and seed helpers
-  domain/         Shared domain types
-  llm/            LLM provider abstraction, Ollama, Gemini, timeouts
-  rag/            Runbook ingestion, embeddings, vector retrieval
-  telemetry/      Optional Langfuse observer boundary
-scripts/
-  db/             Migration, reset, seed CLIs
-  demo/           End-to-end investigation demo
-  rag/            Runbook ingestion/search CLIs
-docs/
-  architecture/   Diagrams and subsystem notes
-  adr/            Architecture decision records
-  assets/         Dashboard screenshots
-infra/
-  compose/        Docker Compose stack
-  docker/         App Dockerfiles
+apps/        api, demo-service, web, evidence-reviewer
+packages/    contracts, database, domain, llm, rag, telemetry
+scripts/     db, demo, rag, dev verification
+infra/       Docker Compose and app Dockerfiles
+docs/        architecture, ADRs, reviewer usage, releases, recorded assets
 ```
 
-## Environment variables
+See [project workflow](docs/github-workflow.md), [issues](https://github.com/SyedTashfin/OpsPilot/issues), [project board](https://github.com/users/SyedTashfin/projects/2), [release notes](RELEASE_NOTES_v1.md) and [roadmap direction](DIRECTION.md). Release smoke checks include Compose config/build/startup, deterministic investigation, optional Langfuse trace verification and browser smoke. They are distinct from source CI.
 
-Most local defaults are in `.env.example`. Important variables:
+</details>
 
-| Variable                                      | Purpose                                          |
-| --------------------------------------------- | ------------------------------------------------ |
-| `DATABASE_URL`                                | PostgreSQL connection string                     |
-| `API_AUTO_MIGRATE`                            | Run migrations on API startup in local Compose   |
-| `LLM_PROVIDER`                                | `ollama` or `gemini`                             |
-| `OLLAMA_BASE_URL`                             | Ollama API base URL inside/outside Docker        |
-| `OLLAMA_CHAT_MODEL`                           | Chat model for investigations                    |
-| `LLM_TIMEOUT_MS`                              | Provider timeout bound                           |
-| `RAG_EMBEDDING_PROVIDER`                      | `ollama` or deterministic local smoke embeddings |
-| `LANGFUSE_ENABLED`                            | Enable/disable optional tracing                  |
-| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | Langfuse credentials                             |
-| `WEB_PUBLIC_API_URL`                          | Dashboard API URL                                |
+## Recorded media and provenance
 
-`.env.example` contains local development secrets for self-hosted Langfuse only. Replace them before any non-local use.
+The current 31-second walkthrough and notebook captures show the exact recorded synthetic investigation from 23 December; no model ran during video capture. The chart dots are individual timestamped log observations, not p95 aggregates or continuous traffic. Langfuse was disabled for that run.
 
-## Quality gates
+- [Walkthrough](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.mp4) · [English captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.en.vtt) · [French captions](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23.fr.vtt) · [transcript](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-transcript.md) · [poster](docs/assets/demo/opspilot-notebook-walkthrough-2026-12-23-poster.jpg).
+- [Overview](docs/assets/screenshots/dashboard-notebook-2026-12-23/overview.png) · [Investigation](docs/assets/screenshots/dashboard-notebook-2026-12-23/investigation.png) · [Timeline](docs/assets/screenshots/dashboard-notebook-2026-12-23/timeline.png) · [Evidence](docs/assets/screenshots/dashboard-notebook-2026-12-23/evidence.png).
+- [Earlier 23 December recording](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.mp4) and [screenshots](docs/assets/screenshots/dashboard-2026-12-23/) show a previous interface with the same saved investigation.
+- [4 December recording](docs/assets/demo/opspilot-recorded-demo.mp4), [interactive replay](docs/assets/demo/opspilot-recorded-replay.html) and [earlier dashboard captures](docs/assets/screenshots/issue-010-dashboard/) document a separate run and earlier interface.
 
-Optional browser regression (uses the real web server and mocked synthetic HTTP responses; no database or model invocation): after installing Playwright separately and its Chromium browser, run `pnpm --filter @opspilot/web build` and `node scripts/dev/verify-dashboard.mjs`. If Playwright is installed outside this workspace, provide its local module path in `PLAYWRIGHT_MODULE_PATH`. The test covers deep links, navigation, evidence escaping, filters, run/refresh errors, and 320/390/1440 px layouts.
+## License and related work
 
-Release verification uses:
-
-```bash
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm format:check
-pnpm docker:config
-pnpm docker:build
-```
-
-The `lint`, `typecheck`, `test`, `build`, and `format:check` gates run automatically on every push and pull request via GitHub Actions (`.github/workflows/ci.yml`), including a DB integration test that runs the full investigation workflow against Postgres/pgvector.
-
-Additional RC smoke checks run:
-
-- Compose startup
-- deterministic investigation demo
-- Langfuse trace API verification
-- dashboard browser smoke via Playwright
-
-## Known limitations
-
-- Synthetic data only; no production integrations.
-- One deterministic investigation path; no planner or multi-agent loop.
-- No evaluation suite in V1.
-- No prompt management UI.
-- No authentication, RBAC, tenancy, audit log, or user management.
-- Docker Compose local deployment only; no Kubernetes/cloud deployment.
-- Local Langfuse credentials are development defaults.
-
-## Roadmap
-
-- **V2 production hardening**: CI workflows, auth-light, release automation, operational docs, richer smoke tests.
-- **Evaluation**: golden incidents, regression scoring, answer quality checks, trace-linked evaluation reports.
-- **Prompt management**: versioned prompts, prompt review workflow, model comparison.
-- **Integrations**: real log/metric sources, issue tracker hooks, Slack/PagerDuty-style surfaces.
-- **Enterprise**: RBAC, tenancy, audit logs, policy controls, deployment templates.
-
-## Project management
-
-GitHub Issues and the project board are the source of truth.
-
-- Issues: <https://github.com/SyedTashfin/OpsPilot/issues>
-- Project board: <https://github.com/users/SyedTashfin/projects/2>
-- Workflow: [`docs/github-workflow.md`](docs/github-workflow.md)
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
-
-## Related work and links
-
-Part of a documented engineering portfolio; every claim here is checkable against the code.
-
-- **Case study:** [OpsPilot — engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot)
-- **Next phase:** [opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) — tool permissions, human approval, evaluation gates and cloud deployment, in progress.
-- **Other projects:** [LLM Council](https://github.com/SyedTashfin/Local-Multi-LLM-Orchestrator) · [Multi-Tenant GitOps Lab](https://github.com/SyedTashfin/Outsight-MultiTenant-GitOps-Lab) · [Cloud Analytics ML Pipeline](https://github.com/SyedTashfin/Cloud-Analytics-ML-Pipeline) · [Thales Video Indexing](https://github.com/SyedTashfin/Thales-optronic-video-indexing)
-- **Profile:** [github.com/SyedTashfin](https://github.com/SyedTashfin) · [syedtashfin.com](https://syedtashfin.com)
-- **Upstream open source:** [contribution record](https://syedtashfin.com/open-source)
+MIT. See [LICENSE](LICENSE). [Engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot) · [Next phase: opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) · [GitHub profile](https://github.com/SyedTashfin) · [Portfolio](https://syedtashfin.com) · [Open-source contributions](https://syedtashfin.com/open-source).
