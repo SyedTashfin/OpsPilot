@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.418
+Les recommandations d’une boutique ralentissent. Qu’est-ce qui a changé ?
+
+00:00:03.418 --> 00:00:07.997
+Quatre requêtes de collecte. Un rapport en 19,82 s.
+
+00:00:07.997 --> 00:00:13.127
+Délais du feature store dépassés à répétition : 2 000 ms.
+
+00:00:13.127 --> 00:00:17.418
+Agrégat p95 : min. 420, moy. 1 155, max. 2 130 ms.
+
+00:00:17.418 --> 00:00:21.198
+Déploiement : réglage des délais d’attente du feature store.
+
+00:00:21.198 --> 00:00:25.085
+Runbook retrouvé : comparer le déploiement et les nouvelles tentatives.
+
+00:00:25.085 --> 00:00:29.064
+420 → 2 130 ms est un min. → max., pas une évolution temporelle.
+
+00:00:29.064 --> 00:00:33.627
+95 % : estimation du modèle, pas une précision vérifiée.
+
+00:00:33.627 --> 00:00:38.120
+Ensuite : examiner les paramètres de délai. Aucune correction exécutée.
+

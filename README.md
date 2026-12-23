@@ -2,17 +2,17 @@
 
 [![CI](https://github.com/SyedTashfin/OpsPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/SyedTashfin/OpsPilot/actions/workflows/ci.yml)
 
-OpsPilot is a local-first AI operations copilot that investigates a synthetic production incident end-to-end: telemetry is generated, an incident is detected, runbooks are retrieved with RAG, a single LLM call produces a structured root-cause report, and the investigation is visualized in a dark engineering dashboard with optional Langfuse tracing.
+OpsPilot is a local-first AI operations copilot that investigates a synthetic production incident end-to-end: telemetry is generated, an incident is detected, runbooks are retrieved with RAG, a single LLM call produces a structured root-cause report, and the investigation is presented in an incident workspace with optional Langfuse tracing.
 
 The project is intentionally narrow and production-shaped. It is built to demonstrate AI engineering, observability, deterministic workflow design, provider abstraction, and release-quality local infrastructure without pretending to be a full enterprise incident platform.
 
-**Recorded demonstration (45 seconds):** [watch the local end-to-end investigation](docs/assets/demo/opspilot-recorded-demo.mp4) · [captions/transcript](docs/assets/demo/opspilot-recorded-demo.vtt) · [interactive recorded replay](docs/assets/demo/opspilot-recorded-replay.html). **Recorded from a real local run: synthetic BeautyCorp telemetry, four deterministic evidence queries, then one local `qwen2.5:3b-instruct` call (≈29 s) through Ollama. The replay contains recorded output only; neither asset is a live production system.**
+**Recorded app walkthrough (38 seconds):** [watch the actual incident workspace](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.mp4) · [English captions](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.en.vtt) · [French captions](docs/assets/demo/opspilot-app-walkthrough-2026-12-23.fr.vtt) · [transcript](docs/assets/demo/opspilot-app-walkthrough-2026-12-23-transcript.md) · [poster](docs/assets/demo/opspilot-app-walkthrough-2026-12-23-poster.jpg). Captured from the redesigned app viewing the genuine saved local investigation on 23 December. No new model call during recording; no production traffic or remediation.
 
 **Case study:** [OpsPilot — Local-First AI Operations Copilot](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot).
 
-**Recorded run, 23 December 2026:** [original synthetic tool outputs and persisted report](docs/assets/demo/opspilot-recorded-run-2026-12-23.json), from one genuine local `qwen2.5:3b-instruct` generation with PostgreSQL/pgvector and local embeddings. The workflow completed in 19.82 s. The reported confidence is a model estimate, not calibrated; the model also described metric minimum and maximum as a temporal increase, which the aggregated evidence does not establish. The 4 December recording above is a separate historical run.
+**Recorded run, 23 December 2026:** [original synthetic tool outputs and persisted report](docs/assets/demo/opspilot-recorded-run-2026-12-23.json), from one genuine local `qwen2.5:3b-instruct` generation with PostgreSQL/pgvector and local embeddings. The workflow completed in 19.82 s. The reported confidence is a model estimate, not calibrated; the model also described metric minimum and maximum as a temporal increase, which the aggregated evidence does not establish. [Historical 4 December recording](docs/assets/demo/opspilot-recorded-demo.mp4) and its [interactive replay](docs/assets/demo/opspilot-recorded-replay.html) document a separate run and previous interface.
 
-![OpsPilot dashboard overview](docs/assets/screenshots/issue-010-dashboard/01-overview-page.png)
+![OpsPilot incident workspace — recorded synthetic local run, 23 December](docs/assets/screenshots/dashboard-2026-12-23/overview.png)
 
 ## Why this exists
 
@@ -34,7 +34,7 @@ The fictional company is **BeautyCorp**. V1 focuses on one realistic incident: a
 - **RAG**: pgvector-backed runbook ingestion and retrieval.
 - **Provider abstraction**: Ollama by default, Gemini optional, deterministic fake LLM for smoke tests.
 - **Platform engineering**: Fastify API, PostgreSQL/pgvector, Docker Compose, typed TypeScript monorepo.
-- **Dashboard**: production-style dark UI for incidents, evidence, tool timeline, root cause, confidence, and trace links.
+- **Dashboard**: incident workspace for the selected service, evidence tables, execution timeline, probable cause, model estimate, and optional trace links.
 
 Explicitly out of V1 scope: evaluation, prompt management, Kubernetes, Terraform, cloud deployment, multi-tenancy, RBAC, automatic remediation, multi-agent planning, and enterprise integrations.
 
@@ -81,13 +81,17 @@ See [`docs/architecture/README.md`](docs/architecture/README.md) for the complet
 
 ## Screenshots
 
-| Overview                                                                      | Incident detail                                                                        |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| ![Overview](docs/assets/screenshots/issue-010-dashboard/01-overview-page.png) | ![Incident detail](docs/assets/screenshots/issue-010-dashboard/02-incident-detail.png) |
+Actual dashboard captured against the persisted 23 December local investigation. No API responses were mocked for these screenshots.
 
-| Tool timeline                                                                          | Evidence                                                                      | Langfuse link                                                                              |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| ![Timeline](docs/assets/screenshots/issue-010-dashboard/03-investigation-timeline.png) | ![Evidence](docs/assets/screenshots/issue-010-dashboard/04-evidence-view.png) | ![Langfuse](docs/assets/screenshots/issue-010-dashboard/05-langfuse-trace-integration.png) |
+| Overview                                                               | Investigation report                                                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| ![Overview](docs/assets/screenshots/dashboard-2026-12-23/overview.png) | ![Report](docs/assets/screenshots/dashboard-2026-12-23/investigation.png) |
+
+| Tool timeline                                                          | Evidence                                                               |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Timeline](docs/assets/screenshots/dashboard-2026-12-23/timeline.png) | ![Evidence](docs/assets/screenshots/dashboard-2026-12-23/evidence.png) |
+
+Langfuse tracing was disabled for this particular run; the dashboard still exposes a trace link when one is recorded. [Earlier dashboard screenshots](docs/assets/screenshots/issue-010-dashboard/) document the previous interface, not the current workspace.
 
 ## Quick start
 

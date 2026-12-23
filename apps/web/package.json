@@ -2,7 +2,7 @@
   "name": "@opspilot/web",
   "version": "1.0.0",
   "private": true,
-  "description": "OpsPilot web dashboard placeholder.",
+  "description": "OpsPilot incident investigation workspace.",
   "type": "module",
   "main": "dist/main.js",
   "types": "dist/main.d.ts",
