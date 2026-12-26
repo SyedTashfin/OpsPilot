@@ -5,7 +5,7 @@ GitHub is the source of truth for OpsPilot implementation planning.
 ## Tracker
 
 - Issues: <https://github.com/SyedTashfin/OpsPilot/issues>
-- Project board: <https://github.com/users/SyedTashfin/projects/2>
+- The maintainer project board is not publicly accessible; use the public issue tracker above.
 - Milestones:
   - `V1 MVP`
   - `V2 Production`

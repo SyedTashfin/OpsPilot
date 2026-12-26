@@ -13,6 +13,7 @@ pnpm docker:up
 Run quality gates before opening a pull request:
 
 ```bash
+pnpm audit --audit-level high
 pnpm lint
 pnpm typecheck
 pnpm test

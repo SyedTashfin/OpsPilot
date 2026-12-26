@@ -1,4 +1,4 @@
-import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type pg from "pg";
 import { runMigrations } from "@opspilot/database";
@@ -10,6 +10,7 @@ import {
 } from "@opspilot/telemetry";
 import type { ApiConfig } from "./config.js";
 import { createDatabasePool } from "./plugins/db.js";
+import { registerLocalBrowserBoundary } from "./plugins/browser-boundary.js";
 import { registerDemoRoutes } from "./routes/demo.routes.js";
 import { registerHealthRoutes } from "./routes/health.routes.js";
 import { registerIncidentRoutes } from "./routes/incidents.routes.js";
@@ -42,7 +43,14 @@ export async function buildServer(
     await runMigrations(pool);
   }
 
-  await app.register(cors, { origin: true });
+  await registerLocalBrowserBoundary(app);
+  // Single-process local abuse bound. Trust the connection IP, not proxy headers.
+  await app.register(rateLimit, {
+    global: true,
+    max: 120,
+    timeWindow: "1 minute",
+    skipOnError: false,
+  });
 
   const services = new ServiceRepository(pool);
   const logs = new LogRepository(pool);

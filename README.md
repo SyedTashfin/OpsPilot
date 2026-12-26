@@ -142,12 +142,23 @@ sequenceDiagram
 
 See the [complete architecture diagrams](docs/architecture/README.md) and [architecture decision records](docs/adr/). V1 uses TypeScript, Fastify, PostgreSQL/pgvector, a typed Ollama/Gemini provider abstraction, optional Langfuse, Docker Compose, and the official MCP TypeScript SDK v2.6.0 with Zod 4 validation for the independent reviewer.
 
+## Engineering decisions and tradeoffs
+
+| Decision                                                | Why                                                                                                                   | Tradeoff                                                                                                                             |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Application-owned sequence; one structured generation   | Makes the evidence inputs repeatable, limits model calls and preserves diagnostic provenance.                         | Not a general autonomous incident agent: it cannot explore arbitrary services or execute remediation.                                |
+| Local Ollama, pgvector and provider abstraction         | Supports a local-first workflow and permits controlled experimentation with providers.                                | Local model download, hardware requirements and variable latency; optional external providers need explicit data-handling decisions. |
+| Independent read-only MCP reviewer                      | Checks actual cited records and literal quotations without asking the model to grade itself.                          | Cannot establish semantic entailment, root cause or calibrated confidence. Human review remains necessary.                           |
+| Static recorded Pages demo and disposable Compose stack | Makes the existing investigation inspectable without credentials and gives developers a repeatable local environment. | The public demo is a replay, not live inference; local deployment lacks production identity, isolation and operational controls.     |
+
+See the [monorepo decision](docs/adr/0001-monorepo.md) and [observability decision](docs/adr/0002-langfuse-observability.md) for the architecture rationale.
+
 ## Trust, deployment and scope
 
-- **Local app:** Docker Compose development environment, synthetic telemetry, one fixed evidence-collection sequence. Optional Gemini and Langfuse are separately configured; if enabled, they may transmit content. For local-only work use Ollama and disable remote tracing. The default development credentials and unauthenticated ports are not suitable for public or production exposure.
+- **Local app:** Docker Compose development environment, synthetic telemetry, one fixed evidence-collection sequence. Optional Gemini and Langfuse are separately configured; if enabled, they may transmit content. For local-only work use Ollama and disable remote tracing. The default development credentials and unauthenticated services are not suitable for public or production exposure. Compose publishes the local endpoints on IPv4 loopback (`127.0.0.1`) only. The API rejects unrelated browser origins before executing request handlers; the documented dashboard origins remain available. The API also rate-limits each client IP to 120 requests per minute in the single local process. These controls do not authenticate local callers or provide distributed rate limiting. Do not remove the boundaries or expose the development stack publicly.
 - **Public demo:** static, read-only replay on GitHub Pages. Original recorded fixture hash is checked by the exporter. Restrictive CSP, relative assets, content-hashed product resources. No backend or API is exposed by Pages.
 - **Reviewer:** one bounded regular JSON file loaded at startup, strict typed tool arguments, finite paginated outputs, official stdio SDK, no live database/model queries or arbitrary file access through tools. Unknown references are explicit; source data is not an instruction. Host sandboxing and privacy settings remain your responsibility.
-- **Out of scope:** production integrations, authentication/RBAC, multi-tenancy, automated remediation, multi-agent planning, general semantic/cause verification and broad evaluation benchmarks. The separate [opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) repository explores later platform work.
+- **Out of scope:** production integrations, authentication/RBAC, multi-tenancy, automated remediation, multi-agent planning, general semantic/cause verification and broad evaluation benchmarks. Later platform work is separate from this public prototype.
 
 ## Quality gates and developer reference
 
@@ -159,7 +170,7 @@ pnpm build
 pnpm format:check
 ```
 
-GitHub Actions runs lint, typecheck, unit/protocol tests, build, format, static export verification, and a DB-gated integration against fresh PostgreSQL/pgvector. The reviewer has eight targeted tests, including adversarial data, malformed exports, unknown references and actual official client/server stdio; the DB integration additionally exercises the serialized Fastify response through the compiled reviewer. [Reviewer test results and reproduction](docs/evidence-reviewer.md).
+GitHub Actions runs a high/critical dependency advisory gate, lint, typecheck, unit/protocol tests, build, format, static export verification, a rendered Compose loopback-binding check, and a DB-gated integration against fresh PostgreSQL/pgvector. Workflow actions and the CI database image are pinned. See the [security policy](SECURITY.md) for the trust boundary and reporting guidance. The reviewer has eight targeted tests, including adversarial data, malformed exports, unknown references and actual official client/server stdio; the DB integration additionally exercises the serialized Fastify response through the compiled reviewer. [Reviewer test results and reproduction](docs/evidence-reviewer.md).
 
 To export the read-only public demo locally:
 
@@ -168,7 +179,7 @@ pnpm demo:export /tmp/opspilot-public-demo
 python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/opspilot-public-demo
 ```
 
-The directory must be empty. Open `http://127.0.0.1:8080/`; the product page is at `/product/`. Optional browser regression uses Playwright + Chromium installed separately: `node scripts/dev/verify-recorded-dashboard.mjs /tmp/opspilot-public-demo` (override `PLAYWRIGHT_MODULE_PATH` if required). For the real local dashboard with mocked synthetic HTTP responses, build `@opspilot/web` and run `node scripts/dev/verify-dashboard.mjs`. These checks cover navigation, evidence escaping, filters, replay/download and responsive widths without invoking a model.
+The directory must be empty. Open `http://127.0.0.1:8080/`; the product page is at `/product/`. Optional browser regression uses Playwright + Chromium installed separately: `node scripts/dev/verify-recorded-dashboard.mjs /tmp/opspilot-public-demo` (override `PLAYWRIGHT_MODULE_PATH` if required). For the real local dashboard with mocked synthetic HTTP responses, build `@opspilot/web` and run `node scripts/dev/verify-dashboard.mjs`. These checks cover navigation, evidence escaping, filters, replay/download and responsive widths without invoking a model. For the historical HTML replay, `node scripts/dev/verify-archive-replay.mjs` runs a separate browser regression with inert markup in an in-memory copy of the archived data.
 
 <details>
 <summary>API, local configuration and project layout</summary>
@@ -201,7 +212,7 @@ infra/       Docker Compose and app Dockerfiles
 docs/        architecture, ADRs, reviewer usage, releases, recorded assets
 ```
 
-See [project workflow](docs/github-workflow.md), [issues](https://github.com/SyedTashfin/OpsPilot/issues), [project board](https://github.com/users/SyedTashfin/projects/2), [release notes](RELEASE_NOTES_v1.md) and [roadmap direction](DIRECTION.md). Release smoke checks include Compose config/build/startup, deterministic investigation, optional Langfuse trace verification and browser smoke. They are distinct from source CI.
+See [project workflow](docs/github-workflow.md), [issues](https://github.com/SyedTashfin/OpsPilot/issues), [release notes](RELEASE_NOTES_v1.md) and [roadmap direction](DIRECTION.md). Release smoke checks include Compose config/build/startup, deterministic investigation, optional Langfuse trace verification and browser smoke. They are distinct from source CI.
 
 </details>
 
@@ -216,4 +227,4 @@ The current 31-second walkthrough and notebook captures show the exact recorded 
 
 ## License and related work
 
-MIT. See [LICENSE](LICENSE). [Engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot) · [Next phase: opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) · [GitHub profile](https://github.com/SyedTashfin) · [Portfolio](https://syedtashfin.com) · [Open-source contributions](https://syedtashfin.com/open-source).
+MIT. See [LICENSE](LICENSE). [Engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot) · [GitHub profile](https://github.com/SyedTashfin) · [Portfolio](https://syedtashfin.com) · [Open-source contributions](https://syedtashfin.com/open-source).

@@ -211,12 +211,14 @@
     if (item.kind === "llm") {
       elDetail.innerHTML =
         "<h3>One bounded model call</h3>" +
-        '<p class="sub">' + esc(data.provider) + " / " + esc(data.model) +
-        " · " + esc(fmtMs(data.timing.latencyMs)) + " · prompt " + esc(data.promptVersion) + "</p>" +
-        '<div class="rows"><div class="row"><span class="k">prompt assembled from</span> <span class="v">' +
-        data.tools.length + " evidence queries · " + data.timing.promptChars + " characters</span></div>" +
+        '<p class="sub" data-replay-model></p>' +
+        '<div class="rows"><div class="row"><span class="k">prompt assembled from</span> <span class="v" data-replay-prompt></span></div>' +
         '<div class="row"><span class="k">model output</span> <span class="v">validated against the report schema before persistence</span></div></div>' +
         '<div class="report-block"><h4>Why this matters</h4><p>The application decided what evidence to collect and owned the failure handling. The model only turned that evidence into the structured report below.</p></div>';
+      elDetail.querySelector("[data-replay-model]").textContent =
+        data.provider + " / " + data.model + " · " + fmtMs(data.timing.latencyMs) + " · prompt " + data.promptVersion;
+      elDetail.querySelector("[data-replay-prompt]").textContent =
+        data.tools.length + " evidence queries · " + data.timing.promptChars + " characters";
       return;
     }
     var evidence = data.report.evidence.map(function (item2) {

@@ -21,7 +21,7 @@ export const deploymentSchema = z.object({
   environment: z.literal("production"),
   status: z.enum(["succeeded", "failed", "rolled_back"]),
   deployedAt: z.string().datetime(),
-  metadata: z.record(z.string()).default({}),
+  metadata: z.record(z.string(), z.string()).default({}),
 });
 
 export const jsonAttributeValueSchema = z.union([z.string(), z.number(), z.boolean()]);
@@ -34,7 +34,7 @@ export const logEntrySchema = z.object({
   message: z.string().min(1),
   traceId: z.string().optional(),
   spanId: z.string().optional(),
-  attributes: z.record(jsonAttributeValueSchema).default({}),
+  attributes: z.record(z.string(), jsonAttributeValueSchema).default({}),
 });
 
 export const metricPointSchema = z.object({
@@ -43,7 +43,7 @@ export const metricPointSchema = z.object({
   metricName: z.string().min(1),
   metricValue: z.number(),
   unit: z.string().min(1),
-  attributes: z.record(jsonAttributeValueSchema).default({}),
+  attributes: z.record(z.string(), jsonAttributeValueSchema).default({}),
 });
 
 export const incidentScenarioSchema = z.object({
