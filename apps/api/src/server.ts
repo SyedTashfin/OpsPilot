@@ -1,3 +1,4 @@
+import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type pg from "pg";
 import { runMigrations } from "@opspilot/database";
@@ -43,6 +44,13 @@ export async function buildServer(
   }
 
   await registerLocalBrowserBoundary(app);
+  // Single-process local abuse bound. Trust the connection IP, not proxy headers.
+  await app.register(rateLimit, {
+    global: true,
+    max: 120,
+    timeWindow: "1 minute",
+    skipOnError: false,
+  });
 
   const services = new ServiceRepository(pool);
   const logs = new LogRepository(pool);

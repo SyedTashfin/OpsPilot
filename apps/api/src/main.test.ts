@@ -1,5 +1,5 @@
 import type pg from "pg";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "./config.js";
 import { createHealthResponse, getServiceName } from "./main.js";
 import { buildServer } from "./server.js";
@@ -140,6 +140,42 @@ describe("api server", () => {
     };
     expect(body.status).toBe("ok");
     expect(body.services?.database).toBe("ok");
+  });
+
+  it("bounds database work before repeated requests and ignores spoofed forwarding headers", async () => {
+    const pool = new FakePool();
+    const queries = vi.spyOn(pool, "query");
+    const boundedApp = await buildServer(config, { pool: pool as unknown as pg.Pool });
+    try {
+      const address = "192.0.2.10";
+      for (let i = 0; i < 120; i++) {
+        const response = await boundedApp.inject({
+          method: "GET",
+          url: "/api/services",
+          remoteAddress: address,
+        });
+        expect(response.statusCode).toBe(200);
+      }
+      expect(queries).toHaveBeenCalledTimes(120);
+      const exceeded = await boundedApp.inject({
+        method: "GET",
+        url: "/api/services",
+        remoteAddress: address,
+        headers: { "x-forwarded-for": "192.0.2.11" },
+      });
+      expect(exceeded.statusCode).toBe(429);
+      expect(exceeded.headers["retry-after"]).toBeDefined();
+      expect(queries).toHaveBeenCalledTimes(120);
+      const separate = await boundedApp.inject({
+        method: "GET",
+        url: "/api/services",
+        remoteAddress: "192.0.2.12",
+      });
+      expect(separate.statusCode).toBe(200);
+      expect(queries).toHaveBeenCalledTimes(121);
+    } finally {
+      await boundedApp.close();
+    }
   });
 
   it("serves services", async () => {

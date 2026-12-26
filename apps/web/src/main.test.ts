@@ -67,13 +67,20 @@ describe("@opspilot/web", () => {
     });
     expect(html).not.toContain("</script><img");
     expect(html).toContain("\\u003c/script>\\u003cimg");
+    const uppercase = createDashboardHtml({
+      apiBaseUrl: "</SCRIPT><IMG SRC=x>",
+      langfuseBaseUrl: "http://langfuse.local",
+    });
+    expect(uppercase).not.toContain("</SCRIPT><IMG");
+    expect(uppercase).toContain("\\u003c/SCRIPT>\\u003cIMG");
     // The browser receives a valid ordinary script, not a second injected element.
     expect(() => new Script(clientScript)).not.toThrow();
   });
 
   it("renders a fail-closed recorded demo with relative assets and no live Run control", () => {
     const html = createDashboardHtml({ mode: "recorded" });
-    const inline = html.match(/<script>(.*?)<\/script>/)?.[1];
+    // This is the generated shell, not a sanitizer for arbitrary HTML.
+    const inline = html.split("<script>")[1]?.split("</script>")[0];
     expect(inline).toBeTruthy();
     const hash = createHash("sha256")
       .update(inline ?? "")
