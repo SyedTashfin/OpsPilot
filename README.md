@@ -144,10 +144,10 @@ See the [complete architecture diagrams](docs/architecture/README.md) and [archi
 
 ## Trust, deployment and scope
 
-- **Local app:** Docker Compose development environment, synthetic telemetry, one fixed evidence-collection sequence. Optional Gemini and Langfuse are separately configured; if enabled, they may transmit content. For local-only work use Ollama and disable remote tracing. The default development credentials and unauthenticated ports are not suitable for public or production exposure.
+- **Local app:** Docker Compose development environment, synthetic telemetry, one fixed evidence-collection sequence. Optional Gemini and Langfuse are separately configured; if enabled, they may transmit content. For local-only work use Ollama and disable remote tracing. The default development credentials and unauthenticated services are not suitable for public or production exposure. Compose publishes the local endpoints on IPv4 loopback (`127.0.0.1`) only. The API rejects unrelated browser origins before executing request handlers; the documented dashboard origins remain available. Neither control authenticates local callers. Do not remove the boundaries or expose the development stack publicly.
 - **Public demo:** static, read-only replay on GitHub Pages. Original recorded fixture hash is checked by the exporter. Restrictive CSP, relative assets, content-hashed product resources. No backend or API is exposed by Pages.
 - **Reviewer:** one bounded regular JSON file loaded at startup, strict typed tool arguments, finite paginated outputs, official stdio SDK, no live database/model queries or arbitrary file access through tools. Unknown references are explicit; source data is not an instruction. Host sandboxing and privacy settings remain your responsibility.
-- **Out of scope:** production integrations, authentication/RBAC, multi-tenancy, automated remediation, multi-agent planning, general semantic/cause verification and broad evaluation benchmarks. The separate [opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) repository explores later platform work.
+- **Out of scope:** production integrations, authentication/RBAC, multi-tenancy, automated remediation, multi-agent planning, general semantic/cause verification and broad evaluation benchmarks. Later platform work is separate from this public prototype.
 
 ## Quality gates and developer reference
 
@@ -159,7 +159,7 @@ pnpm build
 pnpm format:check
 ```
 
-GitHub Actions runs lint, typecheck, unit/protocol tests, build, format, static export verification, and a DB-gated integration against fresh PostgreSQL/pgvector. The reviewer has eight targeted tests, including adversarial data, malformed exports, unknown references and actual official client/server stdio; the DB integration additionally exercises the serialized Fastify response through the compiled reviewer. [Reviewer test results and reproduction](docs/evidence-reviewer.md).
+GitHub Actions runs a high/critical dependency advisory gate, lint, typecheck, unit/protocol tests, build, format, static export verification, a rendered Compose loopback-binding check, and a DB-gated integration against fresh PostgreSQL/pgvector. Workflow actions and the CI database image are pinned. See the [security policy](SECURITY.md) for the trust boundary and reporting guidance. The reviewer has eight targeted tests, including adversarial data, malformed exports, unknown references and actual official client/server stdio; the DB integration additionally exercises the serialized Fastify response through the compiled reviewer. [Reviewer test results and reproduction](docs/evidence-reviewer.md).
 
 To export the read-only public demo locally:
 
@@ -201,7 +201,7 @@ infra/       Docker Compose and app Dockerfiles
 docs/        architecture, ADRs, reviewer usage, releases, recorded assets
 ```
 
-See [project workflow](docs/github-workflow.md), [issues](https://github.com/SyedTashfin/OpsPilot/issues), [project board](https://github.com/users/SyedTashfin/projects/2), [release notes](RELEASE_NOTES_v1.md) and [roadmap direction](DIRECTION.md). Release smoke checks include Compose config/build/startup, deterministic investigation, optional Langfuse trace verification and browser smoke. They are distinct from source CI.
+See [project workflow](docs/github-workflow.md), [issues](https://github.com/SyedTashfin/OpsPilot/issues), [release notes](RELEASE_NOTES_v1.md) and [roadmap direction](DIRECTION.md). Release smoke checks include Compose config/build/startup, deterministic investigation, optional Langfuse trace verification and browser smoke. They are distinct from source CI.
 
 </details>
 
@@ -216,4 +216,4 @@ The current 31-second walkthrough and notebook captures show the exact recorded 
 
 ## License and related work
 
-MIT. See [LICENSE](LICENSE). [Engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot) · [Next phase: opspilot-platform](https://github.com/SyedTashfin/opspilot-platform) · [GitHub profile](https://github.com/SyedTashfin) · [Portfolio](https://syedtashfin.com) · [Open-source contributions](https://syedtashfin.com/open-source).
+MIT. See [LICENSE](LICENSE). [Engineering case study](https://syedtashfin.com/case-studies/opspilot-local-first-ai-operations-copilot) · [GitHub profile](https://github.com/SyedTashfin) · [Portfolio](https://syedtashfin.com) · [Open-source contributions](https://syedtashfin.com/open-source).

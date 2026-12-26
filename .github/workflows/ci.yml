@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -14,20 +17,26 @@ jobs:
   quality-gates:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 9.15.5
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Dependency advisory gate (high or critical)
+        run: pnpm audit --audit-level high
 
       - name: Lint
         run: pnpm lint
@@ -44,6 +53,9 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      - name: Verify local-only Compose bindings
+        run: docker compose --env-file .env.example -f infra/compose/docker-compose.yml -f infra/compose/docker-compose.langfuse.yml config --format json | node scripts/dev/check-compose-binding.mjs
+
       - name: Verify static product entry and original recorded app
         run: |
           export_dir=$(mktemp -d)
@@ -54,9 +66,10 @@ jobs:
     name: Investigation workflow against real Postgres/pgvector
     needs: quality-gates
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
         env:
           POSTGRES_USER: opspilot
           POSTGRES_PASSWORD: opspilot
@@ -74,13 +87,15 @@ jobs:
       OPSPILOT_TEST_DATABASE_URL: postgres://opspilot:opspilot@localhost:5432/opspilot_test
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 9.15.5
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
